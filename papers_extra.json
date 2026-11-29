@@ -9021,6 +9021,87 @@
           "The imagined actor uses REINFORCE and the critic fits detached λ-return targets. In the default official implementation, imagined policy and value losses are detached from the world model, while the additional replay value loss can shape replay representations through the critic's input. During environment interaction, the current observation updates the latent state and the actor directly selects an action. (p. 649, official agent.py and configs.yaml)"
         ]
       }
+    },
+    {
+      "id": "fiber-action-aligned-latent-planning",
+      "aliases": [
+        "FIBER",
+        "AH-BFM",
+        "Latent Policy Projection"
+      ],
+      "categories": [
+        "k1-skills",
+        "k1-reward",
+        "k1-generative"
+      ],
+      "contexts": [
+        "loco-manipulation",
+        "manipulation",
+        "sim2real"
+      ],
+      "pdf": "https://arxiv.org/pdf/2610.24675",
+      "project": "https://fiberaa.github.io/",
+      "arxiv": "https://arxiv.org/abs/2610.24675",
+      "year": "2026",
+      "venue": "arXiv:2610.24675v2",
+      "zh": {
+        "title": "Action-Aligned Latent Planning for Versatile Humanoid Loco-Manipulation",
+        "authors": "Yutang Lin, Guanya Shi, C. Karen Liu",
+        "institutions": "Amazon FAR; Carnegie Mellon University; Stanford University",
+        "status": "全文已精读",
+        "takeaway": "冻结双折扣自适应视界 AH-BFM，让异构专家各自通过短窗物理关节动作对齐反求出 10 Hz 球面潜指令序列，再纯离线训练统一的 5 Hz 视觉流匹配规划器。",
+        "tags": [
+          "FIBER",
+          "AH-BFM",
+          "Latent Policy Projection",
+          "Forward-Backward Representation",
+          "Flow Matching",
+          "DiT",
+          "Humanoid Loco-Manipulation",
+          "Unitree G1"
+        ],
+        "mainContent": "人形移动操作既要整合来自不同观测、奖励和代码库的交互技能，又要保留接触发力所需的 50 Hz 闭环状态反馈：纯运动学或接触几何目标丢失随阻力变化的控制响应，而直接低频预测关节动作缺乏规划间隔内的抗扰能力。FIBER 以冻结自适应视界基础控制器 AH-BFM 的 256 维超球面潜空间作为共享接口，通过动作对齐潜策略投影（LPP）将独立获取的异构专家各自映射为低频可执行潜指令，并收集闭环潜轨迹纯离线训练单一视觉条件流匹配规划器。在 IsaacSim 每任务 128 种变体上，FIBER 平均成功率达 42.0%（开环潜回放为 11.6%，运动学规划为 3.5%，动作规划为 0.0%），并在真实 Unitree G1 上零样本完成搬箱、开门、抓取（平均 40%）及跨技能串联与航点引导。（摘要，§I，表 I–II，图 1–4）",
+        "innovations": [
+          "动作对齐潜策略投影（LPP）：不依赖共享在线蒸馏环境，对每个外部专家独立训练 10 Hz 投影器，穿过冻结 \\(\\pi_{\\text{BFM}}\\) 在统一物理关节目标空间匹配 5 步局部动作响应，并以 \\(\\|z_k - B(s_{t_k})\\|_2^2\\) 锚定原生语义消除欠定多解。（§III-C，附录 III，式 8–13、49–59）",
+          "多折扣自适应视界 AH-BFM 与 SF 行为复用：在 \\(\\Gamma=\\{0.8, 0.98\\}\\) 上条件化前向表征 \\(F_\\gamma\\) 并共享 \\(B\\) 与 \\(\\pi_{\\text{BFM}}\\)，经 \\((1-\\gamma)\\) 尺度归一化与状态依赖 log-sum-exp 聚合兼顾 0.1 s 瞬时精度与 1.0 s 长程行为一致性；另以 \\(r_t^I + \\lambda_{\\text{SF}}B(s_t)^\\top z^N\\) 训练残差潜适配器，组合抱箱交互与蹲走、跪立等原生全身技能。（§III-A–B，附录 I–II，表 III，式 1–7、20–48）",
+          "统一离线潜流规划与双频闭环执行：聚合各投影策略的闭环轨迹，纯离线训练条件流匹配 DiT 预测未来 1 s 潜指令块；部署时结合 5 Hz 视觉重规划、Real-Time Chunking（RTC）跨块平滑与 50 Hz BFM 本体历史反馈。（§III-D，§IV-B，附录 IV–V，式 15–17、60–67）"
+        ],
+        "implementation": [
+          "1. 底座接口与双折扣训练｜控制 G1 身体 29 DoF（50 Hz，\\(\\Delta t=0.02\\,\\text{s}\\)），Dex3 双手 14 DoF 走独立欧氏分支；身体潜空间为定半径球面 \\(\\mathcal{Z}=\\{z\\in\\mathbb{R}^{256}:\\|z\\|_2=16\\}\\)。Actor 读取当前本体加 9 帧因果历史共 930 维特征与 \\(z_t\\)（不输入 \\(\\gamma\\)），后向映射 \\(B(s)\\) 仅在预训练和仿真投影期额外读取 463 维特权运动学。按先验 \\(p(0.8)/p(0.98)=0.625/0.375\\) 训练 \\(F_\\gamma\\)，共享 Actor 最大化 \\(\\tau\\log\\sum_\\gamma p(\\gamma)\\exp((1-\\gamma)Q_\\gamma^{\\text{FB}}/\\tau)\\)（\\(\\tau=1\\)），预训练 10 万步后永久冻结。（附录 I，表 IV–V，式 18–28）",
+          "2. LPP 独立投影与梯度路径｜为每个专家（HDMI 模仿搬箱/抓取、分段奖励开门、SF 组合抱箱）单独训练残差 MLP 投影器 \\(z_k=P_{\\psi_i}(o_{i,t_k}^E)\\in\\mathcal{Z}\\)（10 Hz，步间 \\(H_P=5\\) 步 SLERP 插值）。采用单技能 DAgger：由当前投影器加冻结 BFM 闭环采样状态并查询专家动作，最小化物理关节目标均方误差 \\(\\mathcal{L}_{\\text{act}} + 0.1\\mathcal{L}_{\\text{sem}}\\)；一阶梯度穿过冻结 \\(\\pi_{\\text{BFM}}(s,z)\\) 对 \\(z\\) 求导更新 \\(\\psi_i\\)，环境状态转移截断梯度，无需可微仿真器。（§III-C，附录 II–III，表 VI–VII，式 49–59）",
+          "3. 离线流规划器｜投影完成后丢弃原专家，每技能采集 20K 条闭环轨迹 \\((d_t, p_t, u_t, z_t)\\)。16 层宽 1024 的 DiT 交叉注意力读取 \\(144\\times 256\\) 机载深度图的 192 个空间 token、1 个 58 维本体 token，以及冻结 T5-base 语言或 0.5/1.0 s 根部航点编码的 8 个引导 token，在欧氏空间直接回归未来 1 s（\\(H=10\\)）干净潜端点 \\(x_1\\)（解码身体动作辅助损失权重为 0）。（§III-D，§IV，附录 IV，表 VIII–IX，式 60–65）",
+          "4. 真机部署与性能归因｜单台 RTX PRO 5000 笔记本上 TensorRT 规划器以 5 Hz 运行 10 步 Heun 积分（约 20 ms）并用 RTC 约束新旧块重叠前缀，采样结果经 \\(\\Pi_{\\mathcal{Z}}\\) 投回球面并 SLERP 插值驱动 50 Hz AH-BFM（约 1 ms）。仿真中 `B(s)` 跟踪（4.8%）和力适应 `FALCON`（4.1%）因缺乏任务特定发力响应在开门/搬箱上接近失败，LPP 投影保住 72.8% 平均成功率（较单视界 BFM 的 68.8% 提升，但精细抓取从专家 97.0% 降至 52.9%），FIBER 达 42.0%；真机搬箱 6/10、开门 4/10、抓取 2/10。（§IV，附录 V，表 I–III、X）"
+        ]
+      },
+      "en": {
+        "title": "Action-Aligned Latent Planning for Versatile Humanoid Loco-Manipulation",
+        "authors": "Yutang Lin, Guanya Shi, C. Karen Liu",
+        "institutions": "Amazon FAR; Carnegie Mellon University; Stanford University",
+        "status": "Full paper reviewed",
+        "takeaway": "Freeze a dual-discount adaptive-horizon BFM, project heterogeneous experts independently into 10 Hz hyperspherical latents by matching short-horizon physical joint-target responses, and train one 5 Hz perceptive flow-matching planner entirely offline.",
+        "tags": [
+          "FIBER",
+          "AH-BFM",
+          "Latent Policy Projection",
+          "Forward-Backward Representation",
+          "Flow Matching",
+          "DiT",
+          "Humanoid Loco-Manipulation",
+          "Unitree G1"
+        ],
+        "mainContent": "Unifying diverse humanoid loco-manipulation skills into a perceptive policy requires preserving 50 Hz contact-dependent feedback across independently trained experts: kinematic or contact targets omit load-dependent control responses, whereas low-rate raw action prediction loses feedback between planner updates. FIBER uses the 256-dimensional hyperspherical latent space of a frozen adaptive-horizon BFM (AH-BFM) as a shared executable interface, projects each heterogeneous expert via Action-Aligned Latent Policy Projection (LPP), and aggregates closed-loop latent rollouts to train a single conditional flow-matching planner offline. Across 128 simulation variations per task, FIBER reaches 42.0% mean success—versus 11.6% for projected latent replay, 3.5% for kinematic planning, and 0.0% for action planning—and transfers zero-shot to a Unitree G1 (40% mean across box pickup, door opening, and grasping) with skill chaining and waypoint steering. (Abstract, §I, Tables I–II, Figs. 1–4)",
+        "innovations": [
+          "Action-Aligned Latent Policy Projection (LPP): maps each independently acquired expert into the frozen BFM space without joint online distillation, differentiating through frozen \\(\\pi_{\\text{BFM}}\\) to match 5-step physical joint-target responses while anchoring to \\(B(s_{t_k})\\) to resolve action-equivalent latent ambiguity. (§III-C, Appendix III, Eqs. 8–13, 49–59)",
+          "Multi-\\(\\gamma\\) AH-BFM and SF-guided behavior reuse: conditions forward representations \\(F_\\gamma\\) on \\(\\Gamma=\\{0.8, 0.98\\}\\) while sharing \\(B\\) and \\(\\pi_{\\text{BFM}}\\), using \\((1-\\gamma)\\)-normalized log-sum-exp actor aggregation to balance 0.1 s precision with 1.0 s coherence, and composes interactions with native behaviors via \\(r_t^I + \\lambda_{\\text{SF}}B(s_t)^\\top z^N\\). (§III-A–B, Appendices I–II, Table III, Eqs. 1–7, 20–48)",
+          "Unified offline latent flow planning with dual-rate execution: trains a conditional DiT endpoint predictor offline on aggregated 1 s latent chunks and deploys at 5 Hz with Real-Time Chunking (RTC) and SLERP over the 50 Hz BFM controller. (§III-D, §IV-B, Appendices IV–V, Eqs. 15–17, 60–67)"
+        ],
+        "implementation": [
+          "1. Base interface & multi-\\(\\gamma\\) training | Controls 29 G1 body joints at 50 Hz (\\(\\Delta t=0.02\\,\\text{s}\\)), with 14 Dex3 hand joints on a separate Euclidean branch; body latents lie on \\(\\mathcal{Z}=\\{z\\in\\mathbb{R}^{256}:\\|z\\|_2=16\\}\\). The actor consumes 930 causal proprioception/action features plus \\(z_t\\) (without \\(\\gamma\\)), while \\(B(s)\\) uses 463 extra privileged kinematic features during pretraining and projection. Trained with \\(p(0.8)/p(0.98)=0.625/0.375\\) and \\(\\tau=1\\) for 100k updates, then frozen. (Appendix I, Tables IV–V, Eqs. 18–28)",
+          "2. LPP & gradient path | Trains a per-expert 10 Hz residual MLP projector \\(z_k=P_{\\psi_i}(o_{i,t_k}^E)\\in\\mathcal{Z}\\) with 5-step SLERP execution via single-skill DAgger. Minimizes physical joint-target MSE \\(\\mathcal{L}_{\\text{act}} + 0.1\\mathcal{L}_{\\text{sem}}\\) by backpropagating through frozen \\(\\pi_{\\text{BFM}}(s,z)\\) with respect to \\(z\\) at recorded rollout states, requiring no simulator gradients. (§III-C, Appendices II–III, Tables VI–VII, Eqs. 49–59)",
+          "3. Offline flow planner | Discards experts after projection and collects 20K closed-loop episodes \\((d_t, p_t, u_t, z_t)\\) per skill. A 16-block, 1024-wide DiT cross-attends to 192 spatial depth tokens (\\(144\\times 256\\)), 1 proprioceptive token, and 8 steering tokens (frozen T5-base text or 0.5/1.0 s root waypoints) to predict clean Euclidean 1 s latent chunks \\(x_1\\) (\\(H=10\\), zero decoded-action loss). (§III-D, §IV, Appendix IV, Tables VIII–IX, Eqs. 60–65)",
+          "4. Deployment & attribution | Runs at 5 Hz (10 Heun steps, ~20 ms) with RTC prefix conditioning and 50 Hz AH-BFM (~1 ms) on one RTX PRO 5000 laptop. In simulation, `B(s)` tracking (4.8%) and force-adaptive `FALCON` (4.1%) fail to recover task-specific contact forces; LPP retains 72.8% mean expert success (up from 68.8% with fixed-\\(\\gamma\\) BFM, though grasping drops from 97.0% to 52.9%), and FIBER reaches 42.0% in sim and 6/10 pickup, 4/10 door, and 2/10 grasp on hardware. (§IV, Appendix V, Tables I–III, X)"
+        ]
+      }
     }
   ]
 }

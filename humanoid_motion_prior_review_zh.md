@@ -40,6 +40,7 @@ MoCap / video / synthetic motion
           │
           ├── 统一任务语义：META MOTIVO / FB-CPR → BFM-Zero
           │                    reward、goal、motion → shared task/behavior latent
+          │                                            └→ FIBER（双折扣 AH-BFM + LPP 动作对齐投影 + 离线流规划）
           │
           └── 在线生成与闭环修正：BeyondMimic / SONIC / GPC
                                  ├→ Heracles（重写短期 reference）
@@ -130,6 +131,15 @@ task goal → high-level policy → latent z → frozen low-level skill policy �
 
 [BFM-Zero](https://arxiv.org/abs/2511.04131) 不是全新的 FB 理论，而是把 FB-CPR 做成可在 Unitree G1 部署的系统：history-based actor、privileged critic、off-policy 大规模训练、domain randomization、style critic 与 safety critic。它证明这条 task-latent 路线能过 sim-to-real，但“foundation”能力与安全性仍缺少充分外部基线和真机统计。
 
+### 4.4 FIBER：动作对齐投影（LPP）打通“外部接触专家 → 冻结 BFM → 离线视觉流规划”
+
+如果直接拿 ASE/PULSE 或单视界 BFM 拼一个顶层生成式 Planner（如 UniPhys），会卡在多任务接触操作（开门、搬重箱）门外：一方面，纯运动学参考或状态侧编码 \(B(s)\) 只描述姿态几何，丢掉了 PD 控制下产生接触力矩所需的目标穿透偏移 \(q^{\text{des}} - q\)，连受过随机外力抗扰训练的跟踪器（如 FALCON）也只会被动死守参考点而无法主动顺门轴发力；另一方面，异构接触专家来自不同观测、奖励与代码库，难以拉进同一环境做在线联合蒸馏，而在冻结潜空间直接从头跑高层 RL 又难以训出精细接触技能。
+
+[FIBER](https://arxiv.org/abs/2610.24675) 给出的解法是**用物理关节动作空间做逆向编译桥梁**：
+1. **双折扣底座 AH-BFM**：仅让前向网络 \(F_\gamma\) 条件化于 \(\gamma \in \{0.8, 0.98\}\)（50 Hz 下约对应 0.1 s 与 1.0 s），跨视界共享 \(B(s)\) 与 \(\pi_{\text{BFM}}(s, z)\)，经 \((1-\gamma)\) 尺度对齐和 log-sum-exp 动态加权同时压低瞬时关节误差与长程行为漂移；预训练完永久冻结（部署期不再输入 \(\gamma\)）。
+2. **动作对齐潜策略投影（LPP）**：允许各专家在外部独立训练，随后各自训练 10 Hz 局部投影器 \(z_k = P_{\psi_i}(o_{i,t_k}^E)\)（步间 5 步 SLERP 插值），在投影策略自身的 DAgger 状态分布上**穿过冻结 \(\pi_{\text{BFM}}(s, z)\) 对 \(z\) 求一阶梯度以匹配专家物理关节目标**，并用 \(\|z_k - B(s_{t_k})\|_2^2\) 锚定原生语义消除 256 维对 29 维的欠定乱跳。得益于预训练外力扰动经验与 256 维连续球面自由度（对比离散参考瓶颈 SONIC 搬箱投影 0%），LPP 能在受阻接触状态 \(s_t\) 下局部“借用”前倾/内夹潜方向凑出接触发力响应。
+3. **纯离线视觉流规划**：投影后丢弃原专家，录下统一的 `(机载深度图, 本体, 语言/航点, z_t)` 闭环轨迹，纯离线训练 5 Hz DiT 条件流匹配规划器（纯行为克隆式 1 s 轨迹块生成 + RTC 前缀平滑，无在线价值搜索），配合底层 50 Hz \(\pi_{\text{BFM}}\) 闭环抗扰。边界在于灵巧手 14 DoF 走独立欧氏分支且冻结底座缺乏毫米级手腕精度（精细抓取投影从 97.0% 降至 52.9%），单目深度与纯离线训练也带来约 30 个百分点的规划损耗。
+
 ## 5. 第四阶段：Token 与生成模型进入闭环控制栈
 
 这里最重要的不是“用了 diffusion / Transformer”，而是生成模型被放在控制栈的哪一层。
@@ -183,6 +193,7 @@ SONIC 的“foundation”不是因为 latent 新，而是因为它把 **数据�
 | MaskedMimic | 条件 VAE motion latent | masked goal-conditioned prior | 通常否 | partial-goal inpainting | 支持范围由训练 mask / FSM 限定 |
 | META MOTIVO | task / occupancy latent | reward、goal、motion encoder | zero-shot | successor representation | 受预训练分布与 dynamics 限制 |
 | BFM-Zero | 可提示 behavior latent | numerical prompt / search | zero/few-shot | task representation + actor | 真机证据和安全验证仍有限 |
+| FIBER | 双折扣 FB 球面可执行 latent | 独立 LPP 动作反传造标签 → 离线视觉流 DiT | 底座冻结；逐专家投影 + 离线训 planner | 5 Hz 潜轨迹块流匹配 + 50 Hz BFM | 精细灵巧手分路掉点、离线深度感知损耗 |
 | GPC | FSQ skill token | autoregressive Transformer | adapter/SFT/RLFT | token planner + physics decoder | 离散组合与适配成本 |
 | SONIC | universal motion token | encoder / generative planner | 多接口可直接接入 | tracker 上方的 motion planner | 长时语义规划仍依赖上层 |
 | BeyondMimic | latent state-action trajectory | guided diffusion | test-time guidance | trajectory planning | 采样代价与预测误差 |
@@ -254,6 +265,7 @@ language / vision / joystick / sparse pose / reward / goal
 - **M3imic / MultiModalWBC**：把 robot、SMPL-X、end-effector 三类参考对齐到同一命令 latent。
 - **META MOTIVO**：把 reward、goal、motion 编到 task/occupancy latent，实现零样本任务调用。
 - **BFM-Zero**：把 FB-CPR 的 task-latent 路线系统性推到真实 G1。
+- **FIBER**：用双折扣 AH-BFM 当共享底座，靠穿过底座的关节动作对齐（LPP）把外部异构接触专家转录为潜轨迹，再纯离线训练统一的 5 Hz 视觉流匹配规划器。
 - **ADD**：学习逐帧 tracking errors 的非线性聚合器，不是 motion generator。
 - **SMP**：冻结 diffusion score，当作可跨任务复用的自然性 reward。
 - **BeyondMimic**：用 guided diffusion 生成未来 state-latent-action，测试时用 cost 组合新任务。

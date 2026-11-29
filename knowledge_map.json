@@ -3322,6 +3322,71 @@
         "zh": "依据库内卡片与已有阅读笔记整理；关系说明为跨论文机制综合。",
         "en": "Synthesized from library cards and reading notes; cross-paper mechanism comparison."
       }
+    },
+    {
+      "source": "bfm-zero-humanoid-control",
+      "target": "fiber-action-aligned-latent-planning",
+      "type": "extension",
+      "reason": {
+        "zh": "FIBER 在 BFM-Zero 的 256 维超球面 FB 全身底座上引入双折扣自适应视界 AH-BFM（兼顾 0.1 s 动作保真与 1.0 s 行为结构），并通过穿过冻结底座的动作对齐投影（LPP）将外部异构接触专家反向编译为统一潜轨迹以离线训练视觉流规划器。",
+        "en": "FIBER extends BFM-Zero's 256D FB humanoid substrate with dual-discount adaptive-horizon learning (AH-BFM) and projects external heterogeneous contact experts into executable latents via action alignment (LPP) for offline perceptive flow planning."
+      },
+      "basis": {
+        "zh": "FIBER §II-A、§III-A、§III-C 与附录 I 直接引用并在 BFM-Zero [9] 基础上构建 AH-BFM 与潜策略投影。",
+        "en": "FIBER §II-A, §III-A, §III-C, and Appendix I directly cite and build AH-BFM and latent projection atop BFM-Zero [9]."
+      }
+    },
+    {
+      "source": "ase-adversarial-skill-embeddings",
+      "target": "fiber-action-aligned-latent-planning",
+      "type": "contrast",
+      "reason": {
+        "zh": "二者都采用定半径超球面潜变量驱动冻结低层全身策略：ASE 要求下游新任务在潜空间跑在线高层 RL；FIBER 允许接触专家在任意外部管线独立训练，再经可微动作对齐与 FB 原生语义 B(s) 锚定反向投影回潜空间并纯离线合成为单一视觉规划器。",
+        "en": "Both drive frozen low-level policies with hyperspherical latents: ASE learns downstream tasks via online RL in latent space, whereas FIBER acquires contact specialists externally, projects them via differentiable action alignment anchored to B(s), and trains one perceptive planner offline."
+      },
+      "basis": {
+        "zh": "依据库内卡片与随读讨论整理；关系说明为跨论文机制综合。",
+        "en": "Synthesized from library cards and reading notes; cross-paper mechanism comparison."
+      }
+    },
+    {
+      "source": "uniphys-unified-planner-controller",
+      "target": "fiber-action-aligned-latent-planning",
+      "type": "contrast",
+      "reason": {
+        "zh": "都在冻结潜空间低层控制器之上训练生成式轨迹规划器：UniPhys 基于空手 AMASS 蒸馏的 PULSE 潜空间联合扩散状态与动作潜变量；FIBER 用 LPP 匹配物理关节发力目标，使纯运动预训练底座也能承载推重门、搬箱等外部接触技能。",
+        "en": "Both train generative planners over frozen latent controllers: UniPhys diffuses states and PULSE latents within motion-capture priors, while FIBER uses LPP action matching so a motion-pretrained BFM can realize external contact wrenches for doors and boxes."
+      },
+      "basis": {
+        "zh": "依据库内卡片与随读讨论整理；关系说明为跨论文机制综合。",
+        "en": "Synthesized from library cards and reading notes; cross-paper mechanism comparison."
+      }
+    },
+    {
+      "source": "ttco-humanoid-behavior-foundation-models",
+      "target": "fiber-action-aligned-latent-planning",
+      "type": "contrast",
+      "reason": {
+        "zh": "都为冻结人形 BFM 反求可驱动高层视觉策略学习的指令标签：TTCO 在物理仿真中用 CEM 零阶采样搜索修正输入参考姿态以贴合目标运动轨迹；FIBER 用一阶梯度穿过冻结策略直接匹配专家物理关节动作目标，无需每步并行仿真搜索即可保留接触发力响应。",
+        "en": "Both infer command labels for frozen humanoid BFMs to supervise perceptive policies: TTCO runs zero-order CEM rollouts in simulation to match motion trajectories, whereas FIBER differentiates through the frozen actor to match expert joint-target responses without simulator search."
+      },
+      "basis": {
+        "zh": "依据库内卡片与随读讨论整理；关系说明为跨论文机制综合。",
+        "en": "Synthesized from library cards and reading notes; cross-paper mechanism comparison."
+      }
+    },
+    {
+      "source": "lessmimic-distance-field-interaction",
+      "target": "fiber-action-aligned-latent-planning",
+      "type": "contrast",
+      "reason": {
+        "zh": "LessMimic 用显式身体—物体表面距离场特征与对抗交互先验统一接触几何表示；FIBER 表 I 直接对比指出纯运动学/几何接口不直接编码随负载变化的控制力响应，改将异构专家投影进动作对齐的 BFM 可执行潜空间。",
+        "en": "LessMimic unifies interactions via explicit body-object distance fields and adversarial priors; FIBER directly compares against LessMimic (Table I), projecting heterogeneous experts into action-aligned BFM latents to preserve load-dependent control responses."
+      },
+      "basis": {
+        "zh": "FIBER §II-B 引用 LessMimic [14] 并在 §IV-A 表 I 直接将其作为感知规划基线对比。",
+        "en": "FIBER §II-B cites LessMimic [14] and directly benchmarks against it under perceptive planning in §IV-A Table I."
+      }
     }
   ],
   "contexts": [
