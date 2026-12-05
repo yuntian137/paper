@@ -264,6 +264,10 @@ kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 3px; backgro
   background: var(--surface-strong);
 }
 
+.prompt-card-list > .prompt-card:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .prompt-card-header {
   display: flex;
   align-items: flex-start;

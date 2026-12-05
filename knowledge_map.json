@@ -2778,6 +2778,32 @@
       }
     },
     {
+      "source": "supermimic-differentiable-world-model",
+      "target": "trust-what-repeats-capped-world-model",
+      "type": "extension",
+      "reason": {
+        "zh": "在 SuperMimic 的在线世界模型与网络架构上检验一阶梯度真实性，新增单条想象轨迹相对范数限幅（支撑 64 步长视距）、Critic 分位起点重要性抽样与全库免访问模型打分重置，将未见动作训练时间与持续摔倒片段数双双减半。",
+        "en": "Builds directly on SuperMimic's online world-model loop, adding per-rollout relative action-gradient capping (unlocking 64-step horizons), critic-guided start sampling, and visit-free model-ranked resets to halve training time and persistent falls on unseen motions."
+      },
+      "basis": {
+        "zh": "原文 §I、§III-A、§V–VI 明确在 SuperMimic [4] 同一架构与损失上构建三项更新改动，并在表 I–VII 全程与其同库对照。",
+        "en": "Sections I, III-A, and V–VI build directly on SuperMimic [4] within a shared codebase and benchmark against it across Tables I–VII."
+      }
+    },
+    {
+      "source": "trust-what-repeats-capped-world-model",
+      "target": "nablamimic-differentiable-simulation",
+      "type": "contrast",
+      "reason": {
+        "zh": "二者均发现人形跟踪一阶解析梯度的极端重尾并以批中位数倍数抑制离群值：∇Mimic 在可微物理仿真反向传播内部逐时间步裁剪单环境动作梯度并做目标回归，本文则在学习的神经世界模型上按整条想象轨迹限幅以保留步间相对方向，并用重采样与仿真器双检验量化有效信号上界。",
+        "en": "Both address heavy-tailed first-order humanoid tracking gradients via batch-median thresholds: ∇Mimic clips per-step action gradients inside differentiable simulation's backward pass, whereas Trust What Repeats caps whole-rollout action gradients on a learned world model to preserve cross-step direction and validates signal saturation against redraws and the simulator."
+      },
+      "basis": {
+        "zh": "原文 §I、§II（Concurrent work）与 §V-A（Why per rollout）直接引用并对比同期工作 ∇Mimic [8] 的逐时间步裁剪机制。",
+        "en": "Sections I, II (Concurrent work), and V-A (Why per rollout) directly cite and contrast concurrent work ∇Mimic [8]."
+      }
+    },
+    {
       "source": "ahac-adaptive-horizon-actor-critic",
       "target": "nablamimic-differentiable-simulation",
       "type": "complement",

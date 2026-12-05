@@ -9102,6 +9102,83 @@
           "4. Deployment & attribution | Runs at 5 Hz (10 Heun steps, ~20 ms) with RTC prefix conditioning and 50 Hz AH-BFM (~1 ms) on one RTX PRO 5000 laptop. In simulation, `B(s)` tracking (4.8%) and force-adaptive `FALCON` (4.1%) fail to recover task-specific contact forces; LPP retains 72.8% mean expert success (up from 68.8% with fixed-\\(\\gamma\\) BFM, though grasping drops from 97.0% to 52.9%), and FIBER reaches 42.0% in sim and 6/10 pickup, 4/10 door, and 2/10 grasp on hardware. (§IV, Appendix V, Tables I–III, X)"
         ]
       }
+    },
+    {
+      "id": "trust-what-repeats-capped-world-model",
+      "aliases": [
+        "Trust What Repeats",
+        "Capped WMPG"
+      ],
+      "categories": [
+        "k5-fidelity",
+        "k5-decision",
+        "k1-tracking"
+      ],
+      "contexts": [
+        "locomotion",
+        "vla-world-model"
+      ],
+      "pdf": "https://arxiv.org/pdf/2611.27648v1",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2611.27648v1",
+      "year": "2026",
+      "venue": "arXiv:2611.27648v1",
+      "zh": {
+        "title": "Trust What Repeats: Capped World-Model Policy Gradients for Humanoid Motion Tracking",
+        "authors": "Xuzhe Dang, Stefan Edelkamp",
+        "institutions": "Czech Technical University in Prague; Charles University",
+        "status": "全文已精读",
+        "takeaway": "通过同起点重采样与仿真器有限差分双检验发现世界模型一阶动作梯度超过批中位数数倍后有效信号即饱和，据此对单条想象轨迹施加相对范数上限 \\(w_b=\\min(1, 10\\operatorname{med}G/G_b)\\) 并配合模型与 Critic 的全库免访问难例重置，以一半训练时间将未见动作持续摔倒片段减半。",
+        "tags": [
+          "SuperMimic",
+          "Differentiable World Model",
+          "First-Order Policy Gradient",
+          "Per-Rollout Gradient Clipping",
+          "Model-Ranked Curriculum",
+          "Motion Tracking",
+          "BONES-SEED",
+          "Unitree G1"
+        ],
+        "mainContent": "通过可微神经世界模型反传想象回报（如 SuperMimic）虽能加速人形全身跟踪训练，但跨越接触与长视距时不到 \\(0.5\\%\\) 的极端想象轨迹占据了全批 \\(22\\%\\) 的梯度范数与 \\(99\\%\\) 的平方范数，且独立噪声重采样与物理仿真器扰动检验均表明超过批中位数数倍后的梯度幅值不再携带有效信号（高于 \\(30\\) 倍中位数处仿真器仅兑现 \\(1\\%\\) 预测增益）。本文沿用 SuperMimic 的网络与在线交替训练闭环，将单条想象轨迹的总动作梯度范数限制在批中位数的 \\(10\\) 倍（保留轨迹内方向）、按 Critic 分位预测的梯度范数做无偏重要性抽样选起点，并每隔 \\(2,000\\) 步用世界模型与 Critic 免访问扫描全库分箱、将 \\(40\\%\\) 重置投向想象回报最低的 \\(5\\%\\) 难例。在 29 自由度 Unitree G1 的 222.7 小时 BONES-SEED 训练集与零演员重叠的 353 类未见动作（11,828 片段）测试集上，归一化回报从 \\(0.9531\\) 升至 \\(0.9671\\)、最差 \\(1\\%\\) 片段从 \\(0.648\\) 升至 \\(0.756\\)、持续摔倒片段从 \\(15\\text{--}18\\) 条减半至 \\(7\\text{--}10\\) 条，且仅用 \\(9,900\\) 步（\\(1.2\\) 小时，基线为 \\(25,000\\) 步 / \\(2.4\\text{--}2.6\\) 小时）追平基线终值；LAFAN1 回报从 \\(0.9061\\) 升至 \\(0.9347\\)（实验均在仿真器内完成，未含真机部署）。（摘要，§I，§IV–VI，表 I–IV，图 1–3）",
+        "innovations": [
+          "世界模型一阶梯度真实性双检验：在固定训练策略上，同起点换观测噪声重采样的期望投影 \\(c^\\star(G)=\\mathbb{E}[G'\\cos\\angle(g,g')\\mid G]\\) 与物理仿真器有限差分兑现比 \\(\\operatorname{trust}=(J(+\\delta)-J(-\\delta))/(2\\epsilon G)\\) 在 \\(3\\) 倍批中位数内均紧随原始范数（中位数以下 \\(\\operatorname{trust}=0.94\\)），而在 \\(5\\text{--}30\\) 倍区间分别饱和于 \\(3.8\\) 与 \\(3.1\\) 倍中位数（高于 \\(10\\) 倍时方向符号仍保持 \\(65\\%\\text{--}76\\%\\) 一致），证明梯度可信度取决于范数本身而非状态难度。（§IV-B–D，式 3–4，表 I，图 1）",
+          "单轨迹相对梯度限幅与起点重要性抽样：以定常权重 \\(w_b=\\min(1, k\\operatorname{med}G/G_b)\\)（\\(k=10\\)）按整条轨迹截断虚高幅值并保留步间方向，削去 \\(24\\%\\) 总范数而仅损失 \\(3\\%\\) 可复现价值（避免了全局裁剪的方向劫持及全归一化在 23-DoF 子集上遗留 \\(36\\text{--}42\\) 条失败片段的退化），支撑想象视距翻倍至 \\(H=64, B=1,024\\)；配合 Critic 32 分位桶梯度范数表做 \\(1/q\\) 无偏起点抽样，将 \\(k=10\\) 的有效价值损失进一步降至 \\(1\\%\\)。（§V-A–B，式 5，表 V–VI，图 7–8）",
+          "免访问全库模型排序重置与收益归因分离：每 \\(2,000\\) 步从全库 \\(74.6\\) 万个 1 秒分箱的参考状态展开 \\(32\\) 步世界模型加 Critic 估回报（耗时约 \\(30\\,\\text{s}\\)，占总训练时间 \\(3\\%\\)；预测留出集失败的 ROC-AUC 达 \\(0.91\\text{--}0.92\\)，优于纯 Critic 零步估值的 \\(0.74\\text{--}0.77\\)），克服访问式打分平均仅访问 \\(2.0\\) 次的稀疏滞后；消融明确分离出梯度限幅主导均值提升（\\(+0.0157\\)）、模型排序重置主导长尾提升与摔倒减半，而起点抽样在有模型重置时边际增益仅 \\(+0.0003\\)。（§V-C，§VI-C，表 III，图 9）"
+        ],
+        "implementation": [
+          "1. 环境、零重叠划分与网络｜基于 Newton（MuJoCo Warp，200 Hz 物理步长）并行运行 4,096 台 Unitree G1（29-DoF 主实验与 23-DoF 验证，50 Hz 关节位置目标控制）。BONES-SEED 剔除楼梯/梯子/椅子并经全身逆动力学重定向过滤后，按动作类别（含同动作全部演员与镜像）划分 109,233 条训练片段（222.7 h）与 353 类未见动作的 11,828 条测试片段（21.3 h）。沿用 SuperMimic 架构：策略读过去 10 帧加噪本体观测与未来 10 帧参考（编码/解码器各为 2048-1024-512-256 MLP），世界模型为 3×2048 MLP（每步更 10 批），Critic 为 256-128 MLP（\\(\\gamma=0.99,\\lambda=0.95\\)）；评估对双方均采用第 5,000 步起的权重指数滑动平均（时间常数 1,000 步）。（§III-A，§V-D，§VI-A，表 VII）",
+          "2. 双趟反向传播与起点抽样流程｜每步从回放池取 \\(8B=8,192\\) 候选状态过 Critic 分 32 个分位桶，按滑动均值表（记忆约 200 步）以相对速率 \\(q\\in[1/30,30]\\) 抽取 \\(B=1,024\\) 起点并在策略与 Critic 损失中乘 \\(1/q\\)。展开 \\(H=64\\) 步时向每步动作加零张量，第一趟穿过世界模型仅对零张量反传以获取各步动作全导数 \\(g_{b,t}\\) 与 \\(G_b\\) 并算出 \\(w_b\\)；第二趟在缓存观测上单独重跑策略网络反传 \\(\\sum_{b,t} w_b g_{b,t}^\\top\\pi_\\theta(o_{b,t})\\)（策略学习率 \\(4\\times 10^{-4}\\)，单步总耗时由 \\(0.34\\text{--}0.37\\,\\text{s}\\) 增至 \\(0.42\\text{--}0.45\\,\\text{s}\\)）。（§V-A–B，图 7–8，表 II、VII）",
+          "3. 难例重置配比与物理失效边界｜每 \\(2,000\\) 步按批大小 32,768 扫描全库分箱（排除每段末尾 50 帧），最低 \\(5\\%\\) 组成 Hard Set；回合重置按 0.5 均匀、0.4 当前 Hard Set、0.1 历史 Hard Set 采样。单张 RTX 6000 Ada 训练 25,000 步；双方在全种子共同持续失败的 5 条测试片段（倒立与波比跳）均因参考轨迹所需逆动力学力矩超出 G1 手腕 5 Nm 电机上限 3.3–5.8 倍所致。（§V-C，§VI-B，§VII，图 6、9，表 II、VII）"
+        ]
+      },
+      "en": {
+        "title": "Trust What Repeats: Capped World-Model Policy Gradients for Humanoid Motion Tracking",
+        "authors": "Xuzhe Dang, Stefan Edelkamp",
+        "institutions": "Czech Technical University in Prague; Charles University",
+        "status": "Full paper reviewed",
+        "takeaway": "Shows via redraw and simulator perturbation tests that a learned world model's action gradient stops gaining confirmed signal past a few batch medians, and pairs per-rollout norm capping \\(w_b=\\min(1, 10\\operatorname{med}G/G_b)\\) with visit-free model-ranked resets to halve both training time and persistent falls on unseen motions.",
+        "tags": [
+          "SuperMimic",
+          "Differentiable World Model",
+          "First-Order Policy Gradient",
+          "Per-Rollout Gradient Clipping",
+          "Model-Ranked Curriculum",
+          "Motion Tracking",
+          "BONES-SEED",
+          "Unitree G1"
+        ],
+        "mainContent": "Backpropagating imagined returns through a learned world model (as in SuperMimic) accelerates humanoid motion tracking, yet across contact and long horizons the top \\(0.5\\%\\) of rollouts carry \\(22\\%\\) of the summed action-gradient norm and \\(99\\%\\) of the squared norm while neither independent redraws nor the physics simulator confirm growth beyond a few batch medians (only \\(1\\%\\) of predicted gain holds above \\(30\\times\\) median). Retaining SuperMimic's networks and online loop, this work caps each rollout's total action-gradient norm at \\(10\\times\\) the batch median while keeping its direction, importance-samples imagination starts by critic-predicted gradient norm with inverse weighting, and scores all library bins every \\(2,000\\) iterations via short world-model rollouts plus the critic to direct \\(40\\%\\) of resets to the lowest-return \\(5\\%\\) hard set without visiting them. Trained on 222.7 h of BONES-SEED for the 29-DoF Unitree G1 and evaluated on 11,828 clips of 353 unseen motions, the method raises normalized return from \\(0.9531\\) to \\(0.9671\\), lifts the worst \\(1\\%\\) of clips from \\(0.648\\) to \\(0.756\\), halves persistently failing clips from \\(15\\text{--}18\\) to \\(7\\text{--}10\\), and reaches the baseline's 25k-iteration return in \\(9,900\\) iterations (\\(1.2\\) h vs. \\(2.4\\text{--}2.6\\) h), while improving LAFAN1 from \\(0.9061\\) to \\(0.9347\\) (evaluated in simulation only). (Abstract, §I, §IV–VI, Tables I–IV, Figs. 1–3)",
+        "innovations": [
+          "Redraw and simulator fidelity tests for learned-model gradients: on trained policies, expected redraw projection \\(c^\\star(G)=\\mathbb{E}[G'\\cos\\angle(g,g')\\mid G]\\) and simulator perturbation agreement \\(\\operatorname{trust}=(J(+\\delta)-J(-\\delta))/(2\\epsilon G)\\) both follow \\(G\\) up to \\(\\sim 3\\operatorname{med}G\\) (\\(\\operatorname{trust}=0.94\\) below median) and level off at \\(3.8\\) and \\(3.1\\) medians across \\(5\\text{--}30\\operatorname{med}G\\) (while sign agreement stays \\(65\\%\\text{--}76\\%\\) above \\(10\\times\\)), establishing that gradient reliability depends on norm rather than state difficulty. (§IV-B–D, Eqs. 3–4, Table I, Fig. 1)",
+          "Per-rollout relative gradient cap and critic-guided start draw: scaling each rollout by constant weight \\(w_b=\\min(1, k\\operatorname{med}G/G_b)\\) (\\(k=10\\)) removes \\(24\\%\\) of summed norm while losing only \\(3\\%\\) of repeatable worth—avoiding both tail dominance under batch clipping and hard-clip failures (\\(36\\text{--}42\\) vs. \\(2\\text{--}3\\)) under full normalization—and unlocks a \\(2\\times\\) longer horizon (\\(H=64, B=1,024\\)); \\(1/q\\)-weighted start sampling across 32 critic quantiles further cuts worth loss at \\(k=10\\) from \\(3\\%\\) to \\(1\\%\\). (§V-A–B, Eq. 5, Tables V–VI, Figs. 7–8)",
+          "Visit-free model-ranked resets and clean gain attribution: scoring all \\(746,000\\) 1-second bins every \\(2,000\\) iterations via 32-step model rollouts plus the critic (\\(\\sim 30\\,\\text{s}\\), \\(+3\\%\\) runtime; failure ROC-AUC \\(0.91\\text{--}0.92\\) vs. \\(0.74\\text{--}0.77\\) for critic value alone) bypasses the \\(2.0\\)-visit sparsity of visit-based sampling; ablations show the cap drives mean return (\\(+0.0157\\)) while model-ranked resets drive tail return and fall reduction, leaving start draw nearly redundant (\\(+0.0003\\)) once resets are model-ranked. (§V-C, §VI-C, Table III, Fig. 9)"
+        ],
+        "implementation": [
+          "1. Environment, unseen-motion split & networks | Simulates 4,096 Unitree G1 robots (29-DoF main and 23-DoF validation) in Newton (MuJoCo Warp, 200 Hz physics, 50 Hz joint position targets). BONES-SEED (excluding stairs/ladders/chairs, filtered by whole-trajectory inverse dynamics) is split by motion class (all actors and mirrors on the same side) into 109,233 training clips (222.7 h) and 11,828 test clips of 353 unseen motions (21.3 h). Retains SuperMimic's 10-step noisy proprioception + 10-frame reference input, 2048-1024-512-256 encoder/decoder MLPs, 3×2048 world-model MLP (10 batches/iter), 256-128 critic MLP (\\(\\gamma=0.99,\\lambda=0.95\\)), and EMA weight averaging (time constant 1,000 from iter 5,000) for evaluation on both methods. (§III-A, §V-D, §VI-A, Table VII)",
+          "2. Two-pass rollout cap & start sampling | Draws \\(8B=8,192\\) replay candidates per iteration, bins them into 32 critic-value quantiles, samples \\(B=1,024\\) starts at rate \\(q\\in[1/30,30]\\) from a 200-update running-mean norm table, and weights policy/critic losses by \\(1/q\\). Adds zero tensors to actions across \\(H=64\\) steps, backpropagates once through the world model to those tensors for \\(g_{b,t}\\) and \\(G_b\\) to compute \\(w_b\\), then re-evaluates the policy alone on cached observations to backpropagate \\(\\sum_{b,t} w_b g_{b,t}^\\top\\pi_\\theta(o_{b,t})\\) (policy lr \\(4\\times 10^{-4}\\), iteration time \\(0.42\\text{--}0.45\\,\\text{s}\\) vs. \\(0.34\\text{--}0.37\\,\\text{s}\\)). (§V-A–B, Figs. 7–8, Tables II, VII)",
+          "3. Model-ranked reset schedule & physical limits | Ranks all bins (excluding each clip's final 50 frames) in batches of 32,768 every \\(2,000\\) iterations; resets sample 0.5 uniform, 0.4 lowest-5% hard set, and 0.1 past hard sets on a single RTX 6000 Ada for 25,000 iterations. The 5 clips failing across all seeds for both methods (handstand and burpees) demand 3.3–5.8× the 5 Nm torque limit of the G1's wrist motors. (§V-C, §VI-B, §VII, Figs. 6, 9, Tables II, VII)"
+        ]
+      }
     }
   ]
 }

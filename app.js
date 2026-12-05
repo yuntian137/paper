@@ -92,7 +92,7 @@ const uiText = {
     arxiv: "arXiv",
     promptButton: "精读 Prompt v4",
     promptModalTitle: "论文精读 Prompt v4",
-    promptModalDescription: "四套 Prompt 均加入简短的论文定位要求，再按需精读或随读答疑。论文处理均在外部模型会话中进行。",
+    promptModalDescription: "共五套 Prompt：首张为默认审稿人视角可视化精讲，其余四套覆盖书面精读报告与随读答疑。论文处理均在外部模型会话中进行。",
     promptPreview: "预览全文",
     copyFullPrompt: "复制全文",
     promptCopied: "已复制全文",
@@ -195,7 +195,7 @@ const uiText = {
     arxiv: "arXiv",
     promptButton: "Reading Prompts v4",
     promptModalTitle: "Paper Reading Prompts v4",
-    promptModalDescription: "All four prompts include brief paper positioning before a report or reading Q&A. All paper processing happens in an external model conversation.",
+    promptModalDescription: "Five prompts: the default reviewer-lens visual walkthrough plus four prompts for written reports and reading Q&A. All paper processing happens in an external model conversation.",
     promptPreview: "Preview full prompt",
     copyFullPrompt: "Copy full prompt",
     promptCopied: "Full prompt copied",
@@ -213,7 +213,7 @@ const siteMeta = {
   lastUpdated: null,
 };
 
-const readingPromptsPath = "reading_prompts_v4.json?v=20261108-framework-guide";
+const readingPromptsPath = "reading_prompts_v4.json?v=20261129-reviewer-visual";
 let readingPrompts = [];
 let promptLoadFailed = false;
 let promptLoadPromise = null;
@@ -4706,6 +4706,7 @@ async function loadPromptData() {
       .map((item) => ({
         key: stringField(item && item.key),
         version: stringField(payload.version),
+        badge: item && typeof item.badge === "object" ? item.badge : null,
         title: item && typeof item.title === "object" ? item.title : {},
         description: item && typeof item.description === "object" ? item.description : {},
         usage: item && typeof item.usage === "object" ? item.usage : {},
@@ -5504,7 +5505,9 @@ function renderPromptCards() {
         '<article class="prompt-card">',
         '<div class="prompt-card-header">',
         "<h3>" + escapeHtml(localPromptField(prompt, "title")) + "</h3>",
-        '<span class="prompt-version">' + escapeHtml(prompt.version) + "</span>",
+        '<span class="prompt-version">' +
+          escapeHtml(localPromptField(prompt, "badge") || prompt.version) +
+          "</span>",
         "</div>",
         '<p class="prompt-card-description">' +
           escapeHtml(localPromptField(prompt, "description")) +
