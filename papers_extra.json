@@ -8850,7 +8850,13 @@
         "institutions": "中国科学院自动化研究所复杂系统管理与控制国家重点实验室；中国科学院大学人工智能学院；鹏城实验室",
         "status": "部分已读（方法、定理 1 与关键消融）",
         "takeaway": "用原图与重建图的多步价值差筛选潜空间展开步长，再平均原图分支的入选估计来训练 critic。",
-        "tags": ["Model-Based Reinforcement Learning", "Model-Based Value Expansion", "Latent Imagination", "Adaptive Rollout Horizon", "Visual Control"],
+        "tags": [
+          "Model-Based Reinforcement Learning",
+          "Model-Based Value Expansion",
+          "Latent Imagination",
+          "Adaptive Rollout Horizon",
+          "Visual Control"
+        ],
         "mainContent": "用潜空间模型估计回报时，展开越长越容易累积模型误差，越短则越依赖末端 critic。DMVE 用原图和重建图各做一次想象展开，根据两路价值的一致性为每个观测选步长。DeepMind Control Suite 实验中，动态筛选在多个任务上改善了固定时域骨干的表现。Walker Run 在最大想象时域为 30 步时仍能学到有效策略。（图 5–6）",
         "innovations": [
           "用重建作为观测扰动，在价值空间衡量其影响。固定 K 决定采用几个候选步长，原图与重建图的价值差决定当前观测对应的入选步长。（图 2，式 10–13）"
@@ -8869,7 +8875,13 @@
         "institutions": "State Key Laboratory of Management and Control for Complex Systems, Institute of Automation, Chinese Academy of Sciences / School of Artificial Intelligence, University of Chinese Academy of Sciences / Peng Cheng Laboratory",
         "status": "Partially read (method, Theorem 1, and key ablations)",
         "takeaway": "Rank latent rollout horizons by the value disagreement between original and reconstructed images, then average the selected original-branch estimates to train the critic.",
-        "tags": ["Model-Based Reinforcement Learning", "Model-Based Value Expansion", "Latent Imagination", "Adaptive Rollout Horizon", "Visual Control"],
+        "tags": [
+          "Model-Based Reinforcement Learning",
+          "Model-Based Value Expansion",
+          "Latent Imagination",
+          "Adaptive Rollout Horizon",
+          "Visual Control"
+        ],
         "mainContent": "Longer latent rollouts can compound model error, while shorter rollouts rely more heavily on the terminal critic. DMVE imagines from the original and reconstructed images and uses value agreement to select horizons for each observation. Dynamic selection improved on the fixed-horizon backbone on several DeepMind Control Suite tasks. On Walker Run, DMVE still learned an effective policy with a maximum imagination horizon of 30 steps. (Figs. 5–6)",
         "innovations": [
           "Use reconstruction as an observation perturbation and measure its effect in value space. A fixed K sets the number of selected horizons, and the agreement between the original and reconstructed branches determines which horizons are selected for the current observation. (Fig. 2, Eqs. 10–13)"
@@ -9177,6 +9189,83 @@
           "1. Environment, unseen-motion split & networks | Simulates 4,096 Unitree G1 robots (29-DoF main and 23-DoF validation) in Newton (MuJoCo Warp, 200 Hz physics, 50 Hz joint position targets). BONES-SEED (excluding stairs/ladders/chairs, filtered by whole-trajectory inverse dynamics) is split by motion class (all actors and mirrors on the same side) into 109,233 training clips (222.7 h) and 11,828 test clips of 353 unseen motions (21.3 h). Retains SuperMimic's 10-step noisy proprioception + 10-frame reference input, 2048-1024-512-256 encoder/decoder MLPs, 3×2048 world-model MLP (10 batches/iter), 256-128 critic MLP (\\(\\gamma=0.99,\\lambda=0.95\\)), and EMA weight averaging (time constant 1,000 from iter 5,000) for evaluation on both methods. (§III-A, §V-D, §VI-A, Table VII)",
           "2. Two-pass rollout cap & start sampling | Draws \\(8B=8,192\\) replay candidates per iteration, bins them into 32 critic-value quantiles, samples \\(B=1,024\\) starts at rate \\(q\\in[1/30,30]\\) from a 200-update running-mean norm table, and weights policy/critic losses by \\(1/q\\). Adds zero tensors to actions across \\(H=64\\) steps, backpropagates once through the world model to those tensors for \\(g_{b,t}\\) and \\(G_b\\) to compute \\(w_b\\), then re-evaluates the policy alone on cached observations to backpropagate \\(\\sum_{b,t} w_b g_{b,t}^\\top\\pi_\\theta(o_{b,t})\\) (policy lr \\(4\\times 10^{-4}\\), iteration time \\(0.42\\text{--}0.45\\,\\text{s}\\) vs. \\(0.34\\text{--}0.37\\,\\text{s}\\)). (§V-A–B, Figs. 7–8, Tables II, VII)",
           "3. Model-ranked reset schedule & physical limits | Ranks all bins (excluding each clip's final 50 frames) in batches of 32,768 every \\(2,000\\) iterations; resets sample 0.5 uniform, 0.4 lowest-5% hard set, and 0.1 past hard sets on a single RTX 6000 Ada for 25,000 iterations. The 5 clips failing across all seeds for both methods (handstand and burpees) demand 3.3–5.8× the 5 Nm torque limit of the G1's wrist motors. (§V-C, §VI-B, §VII, Figs. 6, 9, Tables II, VII)"
+        ]
+      }
+    },
+    {
+      "id": "taming-first-order-gradients-wm-bptt",
+      "aliases": [
+        "Taming First-Order Gradients",
+        "Gradient-Fidelity WM-BPTT"
+      ],
+      "categories": [
+        "k5-fidelity",
+        "k5-decision",
+        "k1-tracking"
+      ],
+      "contexts": [
+        "locomotion",
+        "vla-world-model"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.05318",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2612.05318",
+      "year": "2026",
+      "venue": "arXiv:2612.05318v1",
+      "zh": {
+        "title": "Taming First-Order Gradients in Differentiable World Models for Agile Humanoid Control",
+        "authors": "Han Yu, Yubiao Ma",
+        "institutions": "Humanoid Robotics (Shanghai) Co., Ltd.; Beijing Institute of Technology",
+        "status": "全文已精读",
+        "takeaway": "从策略梯度解析式出发同步修复 WM-BPTT 的三处一阶梯度失真：中位数相对限幅支撑 \\(H=48\\) 长视距反传，双头分解 Critic 结合单次反传伴随 Sobolev 导数对齐与实景 TD 锚定约束末端雅可比，再以误差感知重置、优先起点与渐隐残差 IDM 先验对齐梯度支持集。",
+        "tags": [
+          "SuperMimic",
+          "WM-BPTT",
+          "Differentiable World Model",
+          "Sobolev Training",
+          "Factored Critic",
+          "Median Gradient Cap",
+          "Motion Tracking",
+          "Unitree G1"
+        ],
+        "mainContent": "可微世界模型时间反向传播（WM-BPTT，如 SuperMimic）完全依赖穿过想象动力学的一阶路径梯度更新策略，在空翻、鲤鱼打挺等高冲量敏捷动作上会遭遇短视域截断与触地梯度尖峰、单标量想象 Critic 导数无约束且偏离真实物理，以及均匀采样导致的梯度支持集错配。本文在 SuperMimic 原策略与世界模型架构上联合引入三项机制：以批次中位数 \\(8\\times\\) 单轨动作梯度限幅与余弦退火支撑 \\(H=48\\) 长视距反传；将 Critic 分解为短折扣存活跟踪头（\\(\\gamma=0.98\\)）与长折扣跌倒概率头（\\(\\gamma_f=0.995\\)），利用策略单次反传的中间伴随做 Sobolev 导数对齐并零额外仿真步复用 8/16 帧实景窗口做 TD/BCE 物理锚定；结合世界模型误差感知重置、低价值高梯度优先起点与前 2,000 步衰减归零的残差 IDM 先验。在 29-DoF Unitree G1 的 440 段动作与 81 段敏捷子集 3 种子评估中，同一超参无需重调即在广义坐标与极大坐标下以 \\(2.7\\times\\) 和 \\(3.1\\times\\) 更少 GPU 小时追平基线收敛精度，最终误差降低 \\(23\\%\\text{--}34\\%\\)、跨种子方差收窄 \\(6.1\\times\\text{--}7.9\\times\\)，并在未见冰面摩擦、负载与外推扰动下保持 \\(15\\%\\text{--}25\\%\\) 更低误差（当前评估仅在 MuJoCo-Warp 仿真内完成）。（摘要，§I，§IV–VI，表 I–II，图 1–4）",
+        "innovations": [
+          "中位数限幅的长视距路径反传：借助非重入梯度检查点将想象视距从 \\(H=32\\) 延至 \\(H=48\\) 以覆盖起跳—腾空—落地链条，并在反传中按批中位数 \\(c=8.0\\) 倍动态截断单条轨迹动作梯度（\\(\\kappa_t = c\\cdot\\operatorname{median}_j\\|g_{t,j}\\|_2\\)），抑制刚性触地离群尖峰而不缩放正常轨迹梯度，从而支持更高初始学习率 \\(\\eta_0=4\\times 10^{-4}\\) 与 \\([8\\text{k},20\\text{k}]\\) 余弦退火。（§IV-A，式 3–4）",
+          "实景锚定的双头分解 Sobolev Critic：将价值分解为 \\(V_\\psi(s)=(1-F_\\psi(s))V_{\\text{alive},\\psi}(s)\\)，由乘积法则 \\(\\nabla_s V_\\psi=(1-F_\\psi)\\nabla_s V_{\\text{alive}}-V_{\\text{alive}}\\nabla_s F_\\psi\\) 在跌倒风险升高时自动注入防跌倒稳定梯度；复用策略单次反传的中间状态伴随 \\(\\partial\\mathcal{L}_\\pi/\\partial s_{t,i}\\) 构造多步 Bellman 导数目标做 Sobolev 对齐（将敏捷跨种子标准差压低 \\(1.7\\times\\)），同时零额外仿真步复用回放池 8 帧/16 帧实景窗口锚定 \\(\\hat{R}_0^{\\text{real}}\\) 与跌倒概率 \\(\\hat{F}_0\\)。（§IV-B，式 5–9，表 II）",
+          "误差感知支持集对齐与渐隐残差 IDM 脚手架：将 Path A 统计的世界模型 8 帧预测误差 EMA \\(\\bar{e}_b\\) 以 \\(\\rho=0.2\\) 混入环境重置，并按 Critic 32 分位低价值权重与中位数归一化历史梯度范数无放回抽样想象起点（带 \\(\\beta=0.5\\) IS 权重）；前 2,000 步叠加余弦衰减至严格为零的运动学加残差 IDM 先验稳住早期高难重置，\\(k\\ge 2,000\\) 彻底撤除仅留独立前馈策略 \\(\\pi_\\theta\\)。（§IV-C，式 10–12，图 2c）"
+        ],
+        "implementation": [
+          "1. 仿真与双坐标表示 | 在单张 RTX 4090 上运行 \\(E=4,096\\) 并行 MuJoCo-Warp 环境（29-DoF Unitree G1，33.3 kg，440 段动作库与 81 段敏捷子集），复用 SuperMimic 原策略、世界模型、奖励与域随机化（\\(\\mu\\in[0.3,1.2]\\)、躯干质心偏移、编码器偏置）；零重调同步验证广义坐标（\\(s_{\\text{rep}}\\in\\mathbb{R}^{68}\\)，可微 FK）与极大坐标（刚体相对位姿与旋量，AnalyticIK）。（§III，§V-A）",
+          "2. 双用途回放与单次反传训练环 | 每轮采集实景转移入循环池 \\(\\mathcal{B}\\)：Path A 用 8 帧窗口 Bryson 加权 MSE 拟合 \\(f_\\phi\\) 并更新分桶误差重置；Path B 复用近期 96/192 步窗口刷新 8 步实景 TD（\\(w_{\\text{rv}}=0.5\\)）与 16 步实景跌倒 BCE（\\(w_f=0.5\\)）；优先采样 \\(B\\) 个起点展开 \\(H=48\\) 步，单次反传同时完成中位数限幅策略更新（隐藏层 Muon + 融合 Adam）与中间伴随收割；共享归一化 \\((512,512,256)\\) MLP Critic 在 4 槽 FIFO 想象 GAE（\\(\\lambda=0.95\\)）上联合 \\(\\mathcal{L}_F+\\mathcal{L}_{\\text{real}}+\\mathcal{L}_{\\text{sob}}\\)（\\(w_{\\text{sob}}=0.03\\)，上限 16,384）拟合 4 epoch 并以 \\(\\tau=0.05\\) 更新 EMA 靶网络。（§IV，算法 1）",
+          "3. 算力开销、消融与边界 | 训练 \\(K=20,000\\) 步，单步墙钟耗时增加 \\(1.65\\times\\)（全程 GC 2.02 vs. 1.23 h，MC 1.94 vs. 1.15 h），但追平基线收敛精度快 \\(2.7\\times/3.1\\times\\)（0.45 / 0.37 GPU-h），且 30% 步即在 81 敏捷子集超越基线收敛；30% 步 3 种子 LOO 消融显示分解 Critic 贡献最大（+5.25 mm），而实景 TD 与优先起点主要抑制跌倒率激增（+22% 至 +27%）。当前缺少收敛期 LOO 消融与真机验证，且在 100–150 N 极端外推和 \\(\\mu=0.2\\) 冰面上因贴合更紧出现略多重置。（§V-B–E，§VI，表 I–II）"
+        ]
+      },
+      "en": {
+        "title": "Taming First-Order Gradients in Differentiable World Models for Agile Humanoid Control",
+        "authors": "Han Yu, Yubiao Ma",
+        "institutions": "Humanoid Robotics (Shanghai) Co., Ltd.; Beijing Institute of Technology",
+        "status": "Full paper reviewed",
+        "takeaway": "Restores first-order gradient fidelity across all three terms of WM-BPTT via median-capped \\(H=48\\) backpropagation, a real-grounded factored survival–tracking critic with single-pass BPTT Sobolev derivative alignment, and error-aware prioritized rollouts bootstrapped by a vanishing residual IDM prior.",
+        "tags": [
+          "SuperMimic",
+          "WM-BPTT",
+          "Differentiable World Model",
+          "Sobolev Training",
+          "Factored Critic",
+          "Median Gradient Cap",
+          "Motion Tracking",
+          "Unitree G1"
+        ],
+        "mainContent": "Differentiable world-model backpropagation through time (WM-BPTT, e.g., SuperMimic) updates policies solely via first-order pathwise gradients, hitting an accuracy ceiling on agile humanoid skills due to short-horizon truncation and stiff contact gradient spikes, unconstrained and model-biased scalar critic derivatives, and misaligned rollout support. Keeping SuperMimic's exact actor, world model, and reward, this paper repairs all three factors jointly: extending imagined horizons to \\(H=48\\) with per-trajectory median-capped action gradients (\\(c=8.0\\)) and cosine LR annealing; factoring the critic into alive-return (\\(\\gamma=0.98\\)) and failure-probability (\\(\\gamma_f=0.995\\)) heads grounded in real 8/16-step MuJoCo windows and aligned via single-pass BPTT Sobolev adjoint supervision; and aligning gradient support through world-model error-aware resets, value/gradient-prioritized starts, and a residual IDM prior that decays strictly to zero by \\(k=2,000\\). Across 3 seeds on the 29-DoF Unitree G1 (440 motions, 81 agile skills), the identical algorithm matches converged SuperMimic accuracy in \\(2.7\\times\\) (GenCoord) and \\(3.1\\times\\) (MaxCoord) fewer GPU-hours without retuning, lowers final kinematic errors by \\(23\\%\\text{--}34\\%\\), shrinks inter-seed std by \\(6.1\\times\\text{--}7.9\\times\\), and retains \\(15\\%\\text{--}25\\%\\) lower error under unseen friction, payload, and push perturbations (evaluated in simulation only). (Abstract, §I, §IV–VI, Tables I–II, Figs. 1–4)",
+        "innovations": [
+          "Median-capped long-horizon pathwise BPTT: uses non-reentrant gradient checkpointing to extend rollouts from \\(H=32\\) to \\(H=48\\) across takeoff, flight, and landing, while capping each trajectory's action gradient norm at \\(c=8.0\\) times the batch median (\\(\\kappa_t = c\\cdot\\operatorname{median}_j\\|g_{t,j}\\|_2\\)) to suppress stiff contact spikes without shrinking nominal gradients, enabling \\(\\eta_0=4\\times 10^{-4}\\) with cosine annealing over \\([8\\text{k},20\\text{k}]\\). (§IV-A, Eqs. 3–4)",
+          "Sim-grounded factored Sobolev critic: decomposes value as \\(V_\\psi(s)=(1-F_\\psi(s))V_{\\text{alive},\\psi}(s)\\) so the product rule \\(\\nabla_s V_\\psi=(1-F_\\psi)\\nabla_s V_{\\text{alive}}-V_{\\text{alive}}\\nabla_s F_\\psi\\) injects reward-scaled stabilizing gradients as fall risk rises; harvests intermediate adjoints \\(\\partial\\mathcal{L}_\\pi/\\partial s_{t,i}\\) from the policy's single backward pass for Sobolev derivative alignment (tightening agile cross-seed std by \\(1.7\\times\\)), and reuses replay 8/16-frame real windows at zero extra simulator steps for physical TD (\\(\\hat{R}_0^{\\text{real}}\\)) and failure BCE (\\(\\hat{F}_0\\)) grounding. (§IV-B, Eqs. 5–9, Table II)",
+          "Error-aware support alignment with vanishing IDM scaffolding: blends per-bin 8-frame world-model error EMA \\(\\bar{e}_b\\) into resets (\\(\\rho=0.2\\)) and samples imagined starts without replacement across 32 critic quantiles weighted by low value and median-normalized gradient norm (with \\(\\beta=0.5\\) IS weights); adds a detached kinematic-plus-residual IDM prior decaying to \\(\\alpha\\equiv 0\\) at \\(k=2,000\\) so \\(\\pi_\\theta\\) converges standalone with zero inference overhead. (§IV-C, Eqs. 10–12, Fig. 2c)"
+        ],
+        "implementation": [
+          "1. Simulation & dual representations | Runs \\(E=4,096\\) parallel MuJoCo-Warp environments on 1× RTX 4090 (29-DoF Unitree G1, 33.3 kg, 440 motions + 81 agile subset) under SuperMimic's exact actor, world model, reward, and DR (\\(\\mu\\in[0.3,1.2]\\), COM offset, encoder bias), transferring without retuning between GenCoord (\\(s_{\\text{rep}}\\in\\mathbb{R}^{68}\\), differentiable FK) and MaxCoord (per-body relative poses/twists, AnalyticIK). (§III, §V-A)",
+          "2. Dual-use replay & single-pass training loop | Real transitions populate cyclic buffer \\(\\mathcal{B}\\): Path A fits \\(f_\\phi\\) on 8-frame Bryson-weighted MSE windows and updates \\(\\bar{e}_b\\) resets; Path B refreshes 8-step real TD (\\(w_{\\text{rv}}=0.5\\)) and 16-step failure BCE (\\(w_f=0.5\\)) from recent 96/192-step windows; prioritized starts unroll \\(H=48\\) steps in one backward pass for capped policy gradients (Muon on hidden linear weights + fused Adam) and Sobolev adjoints; a normalized \\((512,512,256)\\) MLP critic fits 4 epochs on 4-slot FIFO imagined GAE (\\(\\lambda=0.95\\)) plus \\(\\mathcal{L}_F+\\mathcal{L}_{\\text{real}}+\\mathcal{L}_{\\text{sob}}\\) (\\(w_{\\text{sob}}=0.03\\), cap 16,384) with EMA target \\(\\tau=0.05\\). (§IV, Alg. 1)",
+          "3. Compute, ablations & boundaries | Trains for \\(K=20,000\\) updates at \\(1.65\\times\\) higher per-update wall-clock cost (2.02 vs. 1.23 h GC; 1.94 vs. 1.15 h MC) while reaching baseline converged accuracy \\(2.7\\times/3.1\\times\\) faster (0.45 / 0.37 GPU-h) and surpassing converged baseline agile accuracy by 30% updates; 3-seed LOO ablations at 30% updates show factored critic gives the largest accuracy gain (+5.25 mm), while real TD and prioritized starts avert +22% to +27% fall surges. Full-convergence ablations and real G1 hardware transfer remain future work, and tighter tracking incurs slightly more resets under extreme 100–150 N pushes or \\(\\mu=0.2\\) ice. (§V-B–E, §VI, Tables I–II)"
         ]
       }
     }
