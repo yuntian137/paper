@@ -9268,6 +9268,81 @@
           "3. Compute, ablations & boundaries | Trains for \\(K=20,000\\) updates at \\(1.65\\times\\) higher per-update wall-clock cost (2.02 vs. 1.23 h GC; 1.94 vs. 1.15 h MC) while reaching baseline converged accuracy \\(2.7\\times/3.1\\times\\) faster (0.45 / 0.37 GPU-h) and surpassing converged baseline agile accuracy by 30% updates; 3-seed LOO ablations at 30% updates show factored critic gives the largest accuracy gain (+5.25 mm), while real TD and prioritized starts avert +22% to +27% fall surges. Full-convergence ablations and real G1 hardware transfer remain future work, and tighter tracking incurs slightly more resets under extreme 100–150 N pushes or \\(\\mu=0.2\\) ice. (§V-B–E, §VI, Tables I–II)"
         ]
       }
+    },
+    {
+      "id": "robomo-tracker-guided-world-model",
+      "aliases": [
+        "RoboMo"
+      ],
+      "categories": [
+        "k1-generative",
+        "k5-decision",
+        "k5-horizon"
+      ],
+      "contexts": [
+        "locomotion",
+        "vla-world-model",
+        "sim2real"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.06159",
+      "project": "https://Robo-Mo.github.io",
+      "arxiv": "https://arxiv.org/abs/2612.06159",
+      "year": "2026",
+      "venue": "arXiv:2612.06159v1",
+      "zh": {
+        "title": "RoboMo: Bridging Humanoid Motion Generation and Whole-Body Dynamics via a Motion-Tracker-Guided Differentiable World Model",
+        "authors": "Chenhui Dong, Zhipeng Wang, Haozhe Xu, Wenhao Feng, Yifei Zhao, Yanmin Zhou, Bin He",
+        "institutions": "同济大学；自主智能无人系统全国重点实验室；上海人工智能实验室",
+        "status": "全文已精读",
+        "takeaway": "用条件于底层全身追踪策略与未来参考窗口的可微神经世界模型做闭环动力学展开，在训练期把追踪误差反传回潜在掩码扩散生成器，从而无需 RL 后训练就把生成分布推向机器人动力学可行域。",
+        "tags": [
+          "Humanoid",
+          "Latent Diffusion",
+          "Differentiable World Model",
+          "Whole-Body Control",
+          "Unitree G1",
+          "Text-to-Motion",
+          "Music-to-Dance"
+        ],
+        "mainContent": "现有高层条件动作生成与底层人形全身追踪策略分离训练，生成器仅受运动学约束，容易输出令真实控制器失衡摔倒的参考轨迹，且长时程拼接易出现不自然跳变。RoboMo 在运动 VAE 潜空间构建掩码条件扩散模型以统一动作生成与段间过渡补全，并引入由底层追踪策略（GRIT）引导的可微机器人世界模型 \\(f_\\omega\\)，在训练期对生成参考做闭环动力学展开并将追踪误差反传给扩散网络 \\(\\epsilon_\\theta\\)。在 Unitree G1 的文本与音乐舞蹈任务中，该物理反馈将 MuJoCo 执行成功率分别从 95.90% 提至 98.91%、84.69% 提至 91.89%，根位置与关节追踪误差降低约 24%–32%，并完成了文本与未见音乐驱动的真机零样本部署。",
+        "innovations": [
+          "运动追踪器引导的可微世界模型 \\(f_\\omega\\)：在 SuperMimic 状态转移框架基础上显式引入未来 14 帧参考动作窗口 \\(g_{t:t+13}\\)（结合 11 帧历史状态 \\(s_{t-10:t}\\) 与动作 \\(a_t\\)），在本体坐标系下预测状态增量并解析积分，通过 \\(k=32\\) 步自回归训练拟合“追踪策略 + 机器人动力学”的闭环演化（展开 MSE 在文本/舞蹈上分别低于 0.019 / 0.023）。（§III-C, Eq. 4, Figs. 3–4, 7）",
+          "面向扩散生成分布的离线闭环物理反馈优化：冻结 \\(f_\\omega\\) 对扩散单步还原并解码的参考轨迹 \\(\\hat{X}=D(\\hat{z}_0)\\) 做想象追踪，将加权追踪损失 \\(\\mathcal{L}_{\\text{phy}}\\) 经可微管线反传至去噪网络 \\(\\epsilon_\\theta\\)；配合随噪声步衰减的权重 \\(\\lambda_{\\text{phy}}^{(t)}=\\bar{\\alpha}_t\\)、课程学习与 2.56 s 截断时间反向传播（TBPTT），在无推理期开销和无 RL 后训练的前提下提升动力学可执行性。（§III-D, Eqs. 5–6, Tables II, IV）",
+          "潜在空间掩码条件扩散统一长时程生成与过渡补全：以 1D 卷积运动 VAE 将序列时域压缩至约 \\(1/4\\)，通过随机掩码 \\(M\\) 联合训练全序列生成（\\(M\\equiv 1\\)）与双侧上下文过渡补全（\\(M=[0,\\dots,0,1,\\dots,1,0,\\dots,0]\\)），结合长指令语义分解生成流畅长时程动作，过渡 FID 与多样性优于 PriorMDM 与线性插值。（§III-B, §III-E, Eqs. 1–3, 7–8, Table V）"
+        ],
+        "implementation": [
+          "1. 数据、条件编码与潜在扩散 | 文本任务采用 HumanML3D（过滤短于 2 s 及非平面地形/不可实现接触）并用冻结 CLIP ViT-B/32 + MLP 提取 token 级条件；音乐任务采用 AIST++ 与 FineDance，拼接 MFCC、Chroma CENS 与节拍/起始强度特征。经 GMR 重定向至 Unitree G1 后由运动 VAE 编码并训练掩码条件扩散模型，结合 G1 关节限位与平滑正则。（§III-A–B, §IV-A）",
+          "2. 世界模型采集、训练与闭环反传 | 使用通用追踪控制器 GRIT 在仿真中执行 GMR 重定向参考采集 \\((g, s, a)\\) 轨迹，训练 \\(k=32\\) 步自回归世界模型 \\(f_\\omega\\)；生成器联合优化时将 \\(\\mathcal{L}_{\\text{phy}}\\) 按 \\(\\bar{\\alpha}_t\\) 加权、课程渐进引入并截断回传至 2.56 s，离线摊销到生成器参数 \\(\\theta\\) 中，部署期不再运行世界模型。（§III-C–D, Figs. 2–3）",
+          "3. 仿真与真机验证及边界 | 在 Isaac Gym 与 MuJoCo 中使用同一 GRIT 策略评估：相对 w.o. Physical Guidance，文本任务成功率由 95.14% / 95.90% 升至 99.16% / 98.91%（\\(E_{\\text{mgrp}}\\) 由 312.6 / 283.7 mm 降至 213.4 / 214.5 mm），舞蹈任务由 88.29% / 84.69% 升至 92.79% / 91.89%（\\(E_{\\text{mpjpe}}\\) 由 85.0 / 82.2 mm 降至 57.2 / 58.6 mm），且在 Unitree G1 真机验证了跑、跪、高踢及多种未见音乐舞蹈。局限在于可行域与特定追踪器及平地仿真绑定，依赖光滑代理模型梯度近似接触动力学，且正文未明确 \\(a_t\\) 在反传时是否穿过冻结 GRIT 网络求导，也未单独消融 \\(g_{t:t+13}\\) 输入与各稳定项的独立贡献。（§IV-B–D, Tables I–V, Figs. 5–6, 8–10）"
+        ]
+      },
+      "en": {
+        "title": "RoboMo: Bridging Humanoid Motion Generation and Whole-Body Dynamics via a Motion-Tracker-Guided Differentiable World Model",
+        "authors": "Chenhui Dong, Zhipeng Wang, Haozhe Xu, Wenhao Feng, Yifei Zhao, Yanmin Zhou, Bin He",
+        "institutions": "Tongji University; National Key Laboratory of Autonomous Intelligent Unmanned Systems; Shanghai Artificial Intelligence Laboratory",
+        "status": "Full paper reviewed",
+        "takeaway": "Trains a differentiable neural world model conditioned on a low-level whole-body tracker and future reference window to roll out generated motions and backpropagate tracking errors into a latent masked diffusion generator, shifting generated distributions into the robot's dynamically feasible region without RL post-training.",
+        "tags": [
+          "Humanoid",
+          "Latent Diffusion",
+          "Differentiable World Model",
+          "Whole-Body Control",
+          "Unitree G1",
+          "Text-to-Motion",
+          "Music-to-Dance"
+        ],
+        "mainContent": "Existing hierarchical humanoid frameworks train high-level motion generators independently from low-level whole-body trackers, so kinematically plausible references often cause falls on physical robots and long-horizon stitching introduces abrupt transitions. RoboMo combines a latent-space masked conditional diffusion model for unified generation and transition in-betweening with a motion-tracker-guided differentiable world model \\(f_\\omega\\) that performs closed-loop dynamical rollouts during training and backpropagates tracking errors to the diffusion denoiser \\(\\epsilon_\\theta\\). On Unitree G1 text-to-motion and music-to-dance benchmarks, physical feedback lifts MuJoCo execution success from 95.90% to 98.91% and 84.69% to 91.89% while cutting root and joint tracking errors by 24%–32%, with zero-shot real-robot deployment across text prompts and unseen music.",
+        "innovations": [
+          "Motion-tracker-guided differentiable world model \\(f_\\omega\\): extends SuperMimic by conditioning body-frame state-increment prediction on a 14-frame future reference window \\(g_{t:t+13}\\) alongside 11-frame state history \\(s_{t-10:t}\\) and action \\(a_t\\), trained over \\(k=32\\) autoregressive rollout steps to capture coupled tracker-plus-robot dynamics (rollout MSE < 0.019 on text and < 0.023 on dance). (§III-C, Eq. 4, Figs. 3–4, 7)",
+          "Amortized closed-loop physical feedback for diffusion training: freezes \\(f_\\omega\\) to simulate tracking of decoded single-step estimates \\(\\hat{X}=D(\\hat{z}_0)\\) and backpropagates weighted tracking error \\(\\mathcal{L}_{\\text{phy}}\\) to \\(\\epsilon_\\theta\\), stabilized by noise-aware weighting \\(\\lambda_{\\text{phy}}^{(t)}=\\bar{\\alpha}_t\\), curriculum scheduling, and 2.56 s truncated BPTT (TBPTT), improving executability with zero inference-time world-model overhead and no RL post-training. (§III-D, Eqs. 5–6, Tables II, IV)",
+          "Unified latent masked diffusion for long-horizon synthesis: compresses motions by ~\\(4\\times\\) via a 1D-CNN motion VAE and jointly trains full generation (\\(M\\equiv 1\\)) and two-sided transition completion (\\(M=[0,\\dots,0,1,\\dots,1,0,\\dots,0]\\)), pairing semantic task decomposition with context-conditioned in-betweening to outperform PriorMDM and Lerp on transition FID and diversity. (§III-B, §III-E, Eqs. 1–3, 7–8, Table V)"
+        ],
+        "implementation": [
+          "1. Datasets, conditioning & latent diffusion | Uses HumanML3D (filtering clips < 2 s, nonplanar terrain, and unrealizable contacts) with frozen CLIP ViT-B/32 token features + MLP for text, and combined AIST++ + FineDance with concatenated MFCC, Chroma CENS, and onset/beat features for music. Motions are retargeted to Unitree G1 via GMR, encoded into the VAE latent space, and trained with joint-limit and smoothness regularizers. (§III-A–B, §IV-A)",
+          "2. World-model rollout & feedback pipeline | Collects closed-loop \\((g, s, a)\\) transitions by executing GMR-retargeted references with the GRIT whole-body tracker in simulation, trains \\(f_\\omega\\) with 32-step autoregressive MSE, and then backpropagates \\(\\mathcal{L}_{\\text{phy}}\\) (weighted by \\(\\bar{\\alpha}_t\\), ramped via curriculum, TBPTT window 2.56 s) into \\(\\epsilon_\\theta\\) offline while dropping the world model at deployment. (§III-C–D, Figs. 2–3)",
+          "3. Evaluation & boundaries | Evaluated under the same GRIT tracker in Isaac Gym and MuJoCo: vs. w.o. Physical Guidance, text success rises from 95.14% / 95.90% to 99.16% / 98.91% (\\(E_{\\text{mgrp}}\\) 312.6 / 283.7 mm → 213.4 / 214.5 mm) and dance success rises from 88.29% / 84.69% to 92.79% / 91.89% (\\(E_{\\text{mpjpe}}\\) 85.0 / 82.2 mm → 57.2 / 58.6 mm), plus real Unitree G1 execution of running, kneeling, high kicks, and unseen-music dances. Key boundaries: feasibility is coupled to the specific tracker and flat-ground simulator via a smooth neural surrogate over nonsmooth contacts; the text does not clarify whether gradients flow through the frozen GRIT policy for \\(a_t\\) or ablate the reference-window input \\(g_{t:t+13}\\) and stabilization terms individually. (§IV-B–D, Tables I–V, Figs. 5–6, 8–10)"
+        ]
+      }
     }
   ]
 }
