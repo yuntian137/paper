@@ -9343,6 +9343,82 @@
           "3. Evaluation & boundaries | Evaluated under the same GRIT tracker in Isaac Gym and MuJoCo: vs. w.o. Physical Guidance, text success rises from 95.14% / 95.90% to 99.16% / 98.91% (\\(E_{\\text{mgrp}}\\) 312.6 / 283.7 mm → 213.4 / 214.5 mm) and dance success rises from 88.29% / 84.69% to 92.79% / 91.89% (\\(E_{\\text{mpjpe}}\\) 85.0 / 82.2 mm → 57.2 / 58.6 mm), plus real Unitree G1 execution of running, kneeling, high kicks, and unseen-music dances. Key boundaries: feasibility is coupled to the specific tracker and flat-ground simulator via a smooth neural surrogate over nonsmooth contacts; the text does not clarify whether gradients flow through the frozen GRIT policy for \\(a_t\\) or ablate the reference-window input \\(g_{t:t+13}\\) and stabilization terms individually. (§IV-B–D, Tables I–V, Figs. 5–6, 8–10)"
         ]
       }
+    },
+    {
+      "id": "i-bfm-reward-conditioned-humanoid-interaction",
+      "aliases": [
+        "I-BFM"
+      ],
+      "categories": [
+        "k1-reward",
+        "k2-contact"
+      ],
+      "contexts": [
+        "loco-manipulation",
+        "locomotion",
+        "sim2real"
+      ],
+      "pdf": "https://arxiv.org/pdf/2610.06129",
+      "project": "https://iamhardworking.github.io/I-BFM/",
+      "arxiv": "https://arxiv.org/abs/2610.06129",
+      "year": "2026",
+      "venue": "arXiv:2610.06129v1",
+      "zh": {
+        "title": "I-BFM: Reward-Conditioned Robust Humanoid Interaction via Unsupervised Reinforcement Learning",
+        "authors": "Ziqi Han, Yitang Li, Junhan Sun, Fanrong Dong, Yaojie Shen, Lei Ye, Zetong Jing, Yongqi Zhang, Yiming Zhang, Xue Wang, Hao Zhao",
+        "institutions": "同济大学；清华大学；浙江大学；RoboParty Lab；哈尔滨工业大学；上海科技大学",
+        "status": "全文已精读",
+        "takeaway": "把人-物-接触耦合状态放入基于 Forward-Backward 表示的无监督 RL 行为基础模型，并用超球面切空间局部-目标残差正则（LOGO）消除窗口均值对接触切换意图的模糊，实现单策略零样本搬/推/踢与跌倒后闭环自恢复。",
+        "tags": [
+          "Humanoid",
+          "BFM",
+          "Forward-Backward Representation",
+          "Unsupervised RL",
+          "Loco-Manipulation",
+          "LOGO",
+          "Unitree G1"
+        ],
+        "mainContent": "现有全身行为基础模型（BFM）多限于纯本体运动，而人形-物体交互方法常依赖密集参考轨迹跟踪或在线重规划，在接触丢失、物体位移或机器人摔倒后恢复困难。I-BFM 将 FB 后继表示扩展至包含本体、物体动力学与双手接触的耦合状态，联合训练无标注交互与纯行走数据（搬/推/踢共享同一任务 ID），并引入 Local–Goal Objective Geometry Operator（LOGO）以球面对数映射在切空间解耦 1 步局部意图与 8 步长程目标。在 MuJoCo 的 Unitree G1 评测中，单策略在 Carry Box 取得 94.3% 常规成功率，在 200 N 物体下砸（SR-O）与 2000 N 骨盆压倒（SR-R）扰动下仍保持 91.0% 与 89.3%（OmniContact 在 SR-R 降至 1.3%），并在动捕环境下以 50 Hz 完成 Unitree G1 真机搬、推、踢、风格混叠与长程技能串联。",
+        "innovations": [
+          "人-物-接触耦合的交互式 FB 潜空间：将状态扩充为 \\(s=(s^{\\mathrm{hum}}, s^{\\mathrm{obj}}, s^{\\mathrm{con}})\\)，纯行走数据时将物体与接触项置零，所有箱子交互共享同一任务 ID，使低秩后继测度 \\(M^{\\pi_z}(ds'\\mid s,a)\\approx F_\\phi(s,a,z)^\\top B_\\psi(s')\\rho(ds')\\) 按物理接触后果组织潜空间，推理期通过 \\(z_r=\\mathcal{P}(\\frac{1}{N}\\sum B_\\psi(s_i)r(s_i))\\) 零样本寻址交互行为。（§III-B, §IV-A-a/c, Eq. 1–3, 13）",
+          "Local–Goal Objective Geometry Operator（LOGO）：针对 8 步未来特征均值 \\(z_{\\mathrm{no\\text{-}LOGO}}\\) 在接触切换处模糊首步动作的问题，将 \\(z_{\\mathrm{local}}=\\mathcal{P}(B_\\psi(s_{t+1}))\\) 与 \\(z_{\\mathrm{goal}}=\\mathcal{P}(B_\\psi(s_{t+8}))\\) 通过球面对数映射 \\(m_t(z_\\star)=\\operatorname{Log}_{z_t}(z_\\star)\\) 投至同一切空间，以 \\(\\beta=0.005\\)、\\(4:3\\) 比例作为对 \\(B_\\psi\\) 截断梯度的 Actor 残差正则；消融显示其将 Carry Box 成功率从 51.0% 提至 94.3%，而关节跟踪误差 \\(E_{\\mathrm{jpos}}\\) 仅从 1.06 降至 1.02。（§IV-A-d, Eq. 7–12, Fig. 3, Table II）",
+          "无重规划的闭环大扰动自恢复与多模式统一接口：同一预训练策略无需任务微调即可支持阶段奖励推理（Carry/Push/Kick 及 Push-Carry-Place 串联）、目标到达、全身动作跟踪（含跳舞）与风格潜向量混叠（如拳击步态搬箱），在物体坠落与机器人摔倒后直接闭环最大化同一任务价值。（§IV-B, §V-C/E/G, Figs. 5–10, Table I）"
+        ],
+        "implementation": [
+          "非对称 Actor-Critic 与三路 Critic 分工：Critic 与 \\(B_\\psi\\) 接收含物体位姿/速度、目标位移、双手接触与手-物位移的特权状态；Actor \\(\\pi_\\vartheta(a_t\\mid h_t, z)\\) 仅接收可部署观测历史 \\(h_t\\) 并输出低层 PD 关节目标。联合优化 FB 价值 \\(Q_F\\)、条件风格判别器 \\(Q_D\\) 与平滑辅助 Critic \\(Q_{\\mathrm{aux}}\\)，并用 detached 批次均值 \\(w=|Q_F|\\) 缩放正则项。（§III-A, §IV-A-b, Eq. 4–6, 11）",
+          "LOGO 训练细节：窗口长度 \\(H=8\\)，超球面半径 \\(r=\\sqrt{d}\\)，在保留原始混合指令目标 \\(\\mathcal{L}_{\\mathrm{base}}\\) 的基础上叠加 \\(\\beta(\\frac{4}{7}\\mathcal{L}_{\\mathrm{local}}+\\frac{3}{7}\\mathcal{L}_{\\mathrm{goal}})\\)（\\(\\beta=0.005\\)），Critic 维持规范球面指令输入，判别器与 FB 表示损失及推理期奖励投影保持不变。（§IV-A-d, Eq. 8–12）",
+          "零样本阶段奖励推理：将长程交互拆分为接近、抬起、搬运、放置或推/踢等阶段，为各阶段构造几何与接触奖励并在冻结 Replay Buffer 上通过 Eq. (13) 投影得到阶段潜向量 \\(z_r\\)，执行时依据箱子距离、接触与任务进度切换。（§IV-B-b, Fig. 1–2）",
+          "仿真与真机协议：MuJoCo 评测在 Unitree G1 上以 \\(0.005\\,\\mathrm{s}\\) 步长跑 3×100 episodes（最长 60 s，成功阈值 0.2 m 且 Carry Box 保持 100 步；Carry Box 仿真禁用机器人与支撑平台碰撞，且 Sec. V-B 正文误差写为 0.11 m 而 Table I/II 为 0.15 m）；真机在动作捕捉空间中以 50 Hz 控制 Unitree G1 操控 \\(0.35\\,\\mathrm{m}\\) 立方体、0.7 kg 箱子。（§V-F, Appendix A）"
+        ]
+      },
+      "en": {
+        "title": "I-BFM: Reward-Conditioned Robust Humanoid Interaction via Unsupervised Reinforcement Learning",
+        "authors": "Ziqi Han, Yitang Li, Junhan Sun, Fanrong Dong, Yaojie Shen, Lei Ye, Zetong Jing, Yongqi Zhang, Yiming Zhang, Xue Wang, Hao Zhao",
+        "institutions": "Tongji University; Tsinghua University; Zhejiang University; RoboParty Lab; Harbin Institute of Technology; ShanghaiTech University",
+        "status": "Full paper read",
+        "takeaway": "Extends Forward-Backward unsupervised RL behavioral foundation models to coupled humanoid-object-contact states and adds spherical tangent-space local-goal residual regularization (LOGO), enabling a single policy to perform zero-shot carrying, pushing, kicking, and closed-loop recovery after falls.",
+        "tags": [
+          "Humanoid",
+          "BFM",
+          "Forward-Backward Representation",
+          "Unsupervised RL",
+          "Loco-Manipulation",
+          "LOGO",
+          "Unitree G1"
+        ],
+        "mainContent": "Existing whole-body behavioral foundation models (BFMs) remain largely body-centric, whereas humanoid-object interaction controllers typically depend on dense reference tracking or online replanning that break down after contact loss or robot falls. I-BFM extends Forward-Backward (FB) successor representations to coupled humanoid, object, and bilateral contact states, jointly pre-training on unlabeled locomotion and box-interaction data with a shared task ID, and introduces the Local–Goal Objective Geometry Operator (LOGO) to decouple 1-step local intent and 8-step goal intent via spherical log-maps in the tangent plane. In MuJoCo on a Unitree G1, a single I-BFM policy reaches 94.3% nominal Carry Box success and retains 91.0% under 200 N object-fall perturbations (SR-O) and 89.3% after 2,000 N pelvis-induced robot falls (SR-R), versus 1.3% SR-R for OmniContact, and transfers zero-shot at 50 Hz to a real Unitree G1 in a motion-capture workspace.",
+        "innovations": [
+          "Interaction-aware coupled FB latent space: augments state to \\(s=(s^{\\mathrm{hum}}, s^{\\mathrm{obj}}, s^{\\mathrm{con}})\\), zeros object and contact entries on locomotion-only clips, and assigns a single shared task ID across carry, push, and kick so the low-rank successor measure \\(M^{\\pi_z}(ds'\\mid s,a)\\approx F_\\phi(s,a,z)^\\top B_\\psi(s')\\rho(ds')\\) organizes behavior by physical contact outcomes and supports zero-shot reward inference \\(z_r=\\mathcal{P}(\\frac{1}{N}\\sum B_\\psi(s_i)r(s_i))\\). (§III-B, §IV-A-a/c, Eqs. 1–3, 13)",
+          "Local–Goal Objective Geometry Operator (LOGO): resolves the ambiguity of 8-step averaged future features \\(z_{\\mathrm{no\\text{-}LOGO}}\\) across contact transitions by mapping \\(z_{\\mathrm{local}}=\\mathcal{P}(B_\\psi(s_{t+1}))\\) and \\(z_{\\mathrm{goal}}=\\mathcal{P}(B_\\psi(s_{t+8}))\\) into the same tangent space via spherical log-map \\(m_t(z_\\star)=\\operatorname{Log}_{z_t}(z_\\star)\\) as a stop-gradient actor residual (\\(\\beta=0.005\\), 4:3 ratio); ablating LOGO drops Carry Box success from 94.3% to 51.0% while joint tracking error \\(E_{\\mathrm{jpos}}\\) shifts only from 1.02 to 1.06. (§IV-A-d, Eqs. 7–12, Fig. 3, Table II)",
+          "Replanning-free recovery and unified multi-mode control: a single frozen policy supports phase-reward loco-manipulation, long-horizon chaining (push-carry-place), goal reaching, whole-body motion tracking (including dancing), and stylistic latent blending while recovering in closed loop from box drops and robot falls. (§IV-B, §V-C/E/G, Figs. 5–10, Table I)"
+        ],
+        "implementation": [
+          "Asymmetric actor-critic with three critics: critics and \\(B_\\psi\\) consume privileged interaction states while actor \\(\\pi_\\vartheta(a_t\\mid h_t,z)\\) uses deployable observation history \\(h_t\\) to output PD joint targets; FB critic \\(Q_F\\), conditional style discriminator \\(Q_D\\), and stabilizing auxiliary critic \\(Q_{\\mathrm{aux}}\\) are jointly trained with detached \\(|Q_F|\\) scaling. (§III-A, §IV-A-b, Eqs. 4–6, 11)",
+          "LOGO regularization setup: horizon \\(H=8\\), sphere radius \\(r=\\sqrt{d}\\), adding \\(\\beta(\\frac{4}{7}\\mathcal{L}_{\\mathrm{local}}+\\frac{3}{7}\\mathcal{L}_{\\mathrm{goal}})\\) with \\(\\beta=0.005\\) on top of \\(\\mathcal{L}_{\\mathrm{base}}\\) while keeping canonical spherical commands for critics and leaving FB, discriminator, and reward inference unchanged. (§IV-A-d, Eqs. 8–12)",
+          "Phase-decomposed zero-shot inference: long-horizon tasks are split into phases (approach, lift, transport, place, push, kick) whose latents \\(z_r\\) are inferred over replay transitions via Eq. (13) and switched by object distance, contact, and progress. (§IV-B-b, Figs. 1–2)",
+          "Evaluation and hardware setup: MuJoCo benchmarks run 3×100 episodes at 0.005 s timestep (60 s max, 0.2 m threshold; Carry Box disables robot-platform collisions, and Sec. V-B cites 0.11 m error whereas Tables I–II report 0.15 m); real-world deployment runs at 50 Hz on a Unitree G1 in a motion-capture workspace with a 0.35 m cube, 0.7 kg box. (§V-F, Appendix A)"
+        ]
+      }
     }
   ]
 }
