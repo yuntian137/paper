@@ -9419,6 +9419,86 @@
           "Evaluation and hardware setup: MuJoCo benchmarks run 3×100 episodes at 0.005 s timestep (60 s max, 0.2 m threshold; Carry Box disables robot-platform collisions, and Sec. V-B cites 0.11 m error whereas Tables I–II report 0.15 m); real-world deployment runs at 50 Hz on a Unitree G1 in a motion-capture workspace with a 0.35 m cube, 0.7 kg box. (§V-F, Appendix A)"
         ]
       }
+    },
+    {
+      "id": "afp-adversarial-force-priors",
+      "aliases": [
+        "AFP",
+        "Beyond Motion Priors"
+      ],
+      "categories": [
+        "k1-style",
+        "k2-contact",
+        "k3-perception"
+      ],
+      "contexts": [
+        "locomotion",
+        "parkour-terrain",
+        "sim2real"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.07133",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2612.07133",
+      "year": "2026",
+      "venue": "arXiv:2612.07133v1",
+      "zh": {
+        "title": "Beyond Motion Priors: Adversarial Force Priors for Generalizable Humanoid Parkour",
+        "authors": "Haizhou Wang, Yiting He, Chaoyue Xing, Cailan Ling, Yulong Fu, Daqi Liu, Yiding Ji, Chencheng Dong",
+        "institutions": "香港科技大学（广州）；智元机器人（AgiBot）；澳大利亚国立大学",
+        "status": "全文已精读",
+        "takeaway": "在运动学对抗先验（AMP）旁并行加入以全身三维接触合力与刚体加速度为特征的对抗力先验（AFP），并用相对障碍物位置与侧别的 FiLM 条件区分跑酷阶段，仅凭单条参考动作训练出部署期无需力传感器的可泛化视觉跑酷策略。",
+        "tags": [
+          "AFP",
+          "AMP",
+          "Adversarial Force Priors",
+          "Humanoid Parkour",
+          "Contact Force",
+          "FiLM",
+          "Depth Perception",
+          "Sim-to-Real",
+          "A3 Ultra"
+        ],
+        "mainContent": "现有基于轨迹跟踪或多专家蒸馏的人形跑酷方法依赖配对的动作—地形参考库，限制了对新障碍几何的泛化与失误后重试；而纯运动学对抗先验（AMP）忽略物理受力方向，在手脚协同翻越任务中难以学出有效支撑（仿真消融成功率 0%）。AFP 先在 MuJoCo（MJLab）中回放单条重定向跑酷动作以提取全身接触合力与刚体加速度，再利用以障碍物相对轴向距离和侧别为 FiLM 条件的双判别器（AMP + AFP），结合速度跟踪任务奖励与课程学习直接训练单个深度视觉策略。在全尺寸 A3 Ultra（173 cm、31 DoF）人形机器人上，部署期仅使用本体感觉、头部深度图与速度指令即可实现自主走跑切换与受扰重试，在 70–130 cm 高度与 \\(\\pm 30^\\circ\\) 偏航四个边界条件下仿真 100% 成功，真机 20 次测试取得 95% 成功率（仅 130 cm 处失败 1 次）。",
+        "innovations": [
+          "以力为中心的全身交互表征：构造单帧特征 \\(\\boldsymbol{\\phi}_t^{\\mathrm{afp}} = [\\{\\mathbf{F}_{t,j}^b\\}_{j=1}^K, \\{\\mathbf{a}_{t,j}^b\\}_{j=1}^K, \\{\\boldsymbol{\\alpha}_{t,j}^b\\}_{j=1}^K, \\mathbf{g}_t^b] \\in \\mathbb{R}^{120}\\)（覆盖 \\(K=13\\) 个关键刚体），保留环境施加于机体的三维接触合力大小与方向及对应线/角加速度，区分运动学与二值接触标签无法分辨的箱体顶面向上支撑与正面后推反力。（§III-B，式 1，图 3）",
+          "空间条件双判别器与非对称训练：以机器人相对箱子名义边界的轴向距离与侧别 \\(\\boldsymbol{\\xi}_t = [d_t^{\\mathrm{rel}}, s_t^{\\mathrm{side}}]^\\top\\) 通过 FiLM（\\(\\mathbf{s}_i^{\\prime k} = \\boldsymbol{\\gamma}_i^k \\odot \\mathbf{s}_i^k + \\boldsymbol{\\beta}_i^k\\)）逐帧调制 AMP 与 AFP 的 \\(H=5\\) 帧窗口特征，避免非周期跑酷跨阶段样本混叠，且特权接触力仅用于训练期判别器，真机部署无需力传感器。（§III-C，式 3–5，图 2）",
+          "单条示范泛化与组件归因：无需专家蒸馏、动作匹配或专用切换模块，固定条件消融中引入接触力即可将成功率由 AMP-only 的 0% 提至 100%（高度向上泛化 +38 cm），再叠加刚体加速度（Full AFP）进一步扩至 +50 cm 与 \\(\\pm 30^\\circ\\)（区间端点表示至少 1 次成功）。（§IV-B–D，表 II–IV）"
+        ],
+        "implementation": [
+          "1. 离线动力学参考生成（Stage 1）｜沿用 BeyondMimic 在 MJLab（MuJoCo）中训练单条 100 cm 翻箱参考动作的跟踪策略并按 50 Hz 重复回放，录制 13 个关键刚体的运动学特征（\\(\\mathbb{R}^{171}\\)）、环境对机体三维接触合力、比力线加速度、角加速度（\\(\\mathbb{R}^{120}\\)）及障碍物相对条件，并补充箱子两侧的行走与站立片段。（§III-B，附录）",
+          "2. 视觉策略训练与两阶段课程（Stage 2）｜Actor 输入 10 帧本体历史、速度指令 \\((v_x^{\\mathrm{cmd}}, \\omega_z^{\\mathrm{cmd}})\\) 及 3 层 CNN 编码的 \\(45\\times 45\\) 深度图（裁切至 \\([0.2, 3.0]\\,\\mathrm{m}\\)），Critic 额外接收无噪历史与躯干线速度；PPO 优化 \\(r_t = \\Delta t\\, r_{\\mathrm{task},t} + \\lambda_D (r_t^{\\mathrm{amp}} + r_t^{\\mathrm{afp}})\\)。第一阶段加宽箱体并设 \\(\\lambda_D=0.125\\) 习得基础翻越，第二阶段设 \\(\\lambda_D=0.04\\) 并按 80% 成功率阈值独立推进高度（0.7–1.3 m）、偏航（\\(\\pm 30^\\circ\\)）与初始距离（1–3 m）课程。（§III-D，式 6–7，表 I）",
+          "3. 真机部署与验证边界｜以 50 Hz 部署在配备 Intel RealSense D457 深度相机（沿用 PHP 深度噪声处理）的 A3 Ultra 机器人上；当前仿真与真机均聚焦单一矩形箱体几何与单一手撑翻越技能，多障碍杂乱场景中 \\(\\boldsymbol{\\xi}_t\\) 的定义及多技能共存尚待验证。（§IV-A/C，图 1，表 III）"
+        ]
+      },
+      "en": {
+        "title": "Beyond Motion Priors: Adversarial Force Priors for Generalizable Humanoid Parkour",
+        "authors": "Haizhou Wang, Yiting He, Chaoyue Xing, Cailan Ling, Yulong Fu, Daqi Liu, Yiding Ji, Chencheng Dong",
+        "institutions": "The Hong Kong University of Science and Technology (Guangzhou); AgiBot; The Australian National University",
+        "status": "Full paper reviewed",
+        "takeaway": "Pairs a kinematic Adversarial Motion Prior (AMP) with an obstacle-conditioned Adversarial Force Prior (AFP) over full-body 3D contact forces and rigid-body accelerations via FiLM, training a single force-sensor-free visuomotor parkour policy from one demonstration.",
+        "tags": [
+          "AFP",
+          "AMP",
+          "Adversarial Force Priors",
+          "Humanoid Parkour",
+          "Contact Force",
+          "FiLM",
+          "Depth Perception",
+          "Sim-to-Real",
+          "A3 Ultra"
+        ],
+        "mainContent": "Motion-tracking and multi-expert distillation approaches for humanoid parkour rely on paired motion-terrain references that limit geometric generalization and failure recovery, whereas kinematic-only Adversarial Motion Priors (AMP) overlook interaction force directions and fail to complete contact-rich vaulting (0% success in simulation ablations). AFP executes a single retargeted parkour demonstration in MuJoCo (MJLab) to record full-body contact forces and rigid-body accelerations, then trains a single depth-based visuomotor policy with PPO using task velocity rewards, curriculum learning, and two FiLM-conditioned discriminators (AMP and AFP) indexed by obstacle-relative axial distance and side. Deployed on the full-size A3 Ultra humanoid (173 cm, 31 DoF) using only proprioception, depth images, and velocity commands without reference motions or force sensors, the policy autonomously transitions between walking, parkour, and perturbation retry, achieving 100% simulation success and 95% real-world success across 20 trials at four boundary conditions spanning 70–130 cm height and \\(\\pm 30^\\circ\\) yaw (1 failure at 130 cm).",
+        "innovations": [
+          "Force-centric whole-body interaction representation: constructs single-frame features \\(\\boldsymbol{\\phi}_t^{\\mathrm{afp}} = [\\{\\mathbf{F}_{t,j}^b\\}_{j=1}^K, \\{\\mathbf{a}_{t,j}^b\\}_{j=1}^K, \\{\\boldsymbol{\\alpha}_{t,j}^b\\}_{j=1}^K, \\mathbf{g}_t^b] \\in \\mathbb{R}^{120}\\) across \\(K=13\\) key links, preserving 3D environment-on-body contact force direction/magnitude and body accelerations to distinguish upward top-face support from backward front-face push near box edges where kinematics and binary contact flags are ambiguous. (§III-B, Eq. 1, Fig. 3)",
+          "Obstacle-conditioned dual priors with asymmetric supervision: modulates \\(H=5\\)-frame AMP and AFP windows per frame via FiLM (\\(\\mathbf{s}_i^{\\prime k} = \\boldsymbol{\\gamma}_i^k \\odot \\mathbf{s}_i^k + \\boldsymbol{\\beta}_i^k\\)) conditioned on axial obstacle-relative distance and side \\(\\boldsymbol{\\xi}_t = [d_t^{\\mathrm{rel}}, s_t^{\\mathrm{side}}]^\\top\\), preventing cross-phase mixing in non-periodic parkour while keeping privileged forces strictly inside training-time discriminators. (§III-C, Eqs. 3–5, Fig. 2)",
+          "Single-demo generalization and ablation attribution: without expert distillation, motion matching, or dedicated transition modules, adding contact forces boosts fixed-condition success from 0% (AMP-only) to 100% (+38 cm height), and combining accelerations in Full AFP further extends tested endpoints to +50 cm height and \\(\\pm 30^\\circ\\) yaw (at least one successful trial per endpoint). (§IV-B–D, Tables II–IV)"
+        ],
+        "implementation": [
+          "1. Offline dynamics-augmented reference generation (Stage 1) | Trains a BeyondMimic-style tracker on one 100 cm box parkour clip in MJLab (MuJoCo) and replays it at 50 Hz to record 13 key links’ kinematics (\\(\\mathbb{R}^{171}\\)), environment-on-body resultant contact forces, specific-force linear accelerations, angular accelerations (\\(\\mathbb{R}^{120}\\)), and obstacle-relative conditions, alongside walking and standing clips on both sides. (§III-B, Appendix)",
+          "2. Visuomotor RL and two-stage curriculum (Stage 2) | The actor takes a 10-frame proprioceptive history, velocity command \\((v_x^{\\mathrm{cmd}}, \\omega_z^{\\mathrm{cmd}})\\), and a 3-layer CNN embedding of a \\(45\\times 45\\) depth image clipped to \\([0.2, 3.0]\\,\\mathrm{m}\\) (the critic additionally receives noise-free history and torso linear velocity); PPO optimizes \\(r_t = \\Delta t\\, r_{\\mathrm{task},t} + \\lambda_D (r_t^{\\mathrm{amp}} + r_t^{\\mathrm{afp}})\\). Stage 1 widens the box with \\(\\lambda_D=0.125\\) to learn basic vaulting; Stage 2 sets \\(\\lambda_D=0.04\\) and independently promotes height (0.7–1.3 m), yaw (\\(\\pm 30^\\circ\\)), and initial distance (1–3 m) at an 80% success threshold. (§III-D, Eqs. 6–7, Table I)",
+          "3. Hardware deployment and validation scope | Runs at 50 Hz on A3 Ultra with an Intel RealSense D457 depth camera using PHP-style depth-noise handling; current simulation and hardware tests cover rectangular boxes with a single hand-assisted vaulting skill, leaving multi-obstacle cluttered scenes and heterogeneous geometries untested. (§IV-A/C, Fig. 1, Table III)"
+        ]
+      }
     }
   ]
 }
