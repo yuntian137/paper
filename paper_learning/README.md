@@ -19,3 +19,13 @@
 - **澄清**写遇到的误解和得出的区别。已经讲解的内容与用户独立说清楚的内容分别表述。
 - **待续**写一个具体问题或下一组比较。仅在总览里带过的论文留在这里。
 - **依据**写足够找回关键公式或证据的链接与原文位置。
+
+## 聚类精读与 NotebookLM 导出工具
+
+- **全景复习路线与 6 维合成矩阵**：见 [`study_plan_and_matrix.md`](./study_plan_and_matrix.md)（含名校 2.5h 同机制簇内化协议、`K5` 6 批次与 `K1` 8 批次路线图、闭卷辨析题及已预填示例的合成矩阵表）。
+- **一键打包 Zotero + 本库卡片至 NotebookLM**：
+  ```bash
+  python3 /home/scy/paper/paper_learning/export_notebooklm.py --systems K5 K1
+  ```
+  脚本以只读快照方式匹配 `/home/scy/Zotero` 本地 PDF、按需补齐缺失的公开 PDF（缓存于 `.pdf_cache/`），并在 `notebooklm_bundles/` 下生成带批次前缀的硬链接 PDF 与 `00/01` Markdown 导引包（上述生成目录均已在 `.gitignore` 中忽略）。
+

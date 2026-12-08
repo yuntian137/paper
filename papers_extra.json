@@ -9116,6 +9116,245 @@
       }
     },
     {
+      "id": "dynamimic-physics-informed-world-model",
+      "aliases": [
+        "DynaMimic"
+      ],
+      "categories": [
+        "k5-fidelity",
+        "k5-decision",
+        "k2-contact",
+        "k1-tracking"
+      ],
+      "contexts": [
+        "locomotion",
+        "parkour-terrain",
+        "sim2real",
+        "vla-world-model"
+      ],
+      "pdf": "https://arxiv.org/pdf/2611.32944v1",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2611.32944v1",
+      "year": "2026",
+      "venue": "arXiv:2611.32944v1",
+      "zh": {
+        "title": "DynaMimic: A Physics-Informed World Model for Humanoid Motion Tracking",
+        "authors": "Chaoyue Xing, Linyi Huang, Yiting He, Yixuan Yin, Siqi Hou, Yi Zhang, Liyuan Pan, Miaomiao Liu, Daqi Liu",
+        "institutions": "The Australian National University; AgiBot; The Hong Kong University of Science and Technology (Guangzhou); Beijing Institute of Technology",
+        "status": "全文已精读",
+        "takeaway": "沿用 SuperMimic 的在线采样与 32 步一阶 BPTT 策略训练闭环，将黑盒状态转移替换为「神经接触旋量预测（含单边摩擦锥投影与仿真内力监督）+ 闭式拉格朗日半隐式积分」，并配动态重采样局部高程图扩展至静态地形交互。",
+        "tags": [
+          "DynaMimic",
+          "Physics-Informed World Model",
+          "Differentiable Physics",
+          "Contact Wrench",
+          "BPTT",
+          "Motion Tracking",
+          "Terrain Parkour",
+          "AgiBot A3",
+          "Sim-to-Real"
+        ],
+        "mainContent": "隐式神经世界模型（如 SuperMimic）从状态和动作直接回归下一状态，在倒地起身、侧手翻或跳箱等支撑切换阶段易产生预测漂移并污染反传给策略的动作梯度。DynaMimic 保持外层在线短视界 Actor-Critic 训练框架不变，将世界模型拆解为候选支撑连杆接触旋量与广义残差力预测网络 \\(\\mathcal{F}_\\phi\\) 加闭式拉格朗日刚体积分器 \\(I_{\\text{phys}}\\)，联合多步状态轨迹与仿真器现成连杆旋量监督，并在想象展开中双线性重采样局部高程图。在 AgiBot A3 本体上，DynaMimic 相对 SuperMimic 将 60 条完整 LAFAN1 序列的全局 MPJPE 降低 18.6%，在相同局部高程图输入下将 A3 Parkour 与 GRAIL 地形片段的 MPJPE 分别降低 14.9%（66.15 降至 56.28 mm）和 10.8%（141.88 降至 126.57 mm），并零规划部署于真实 A3 完成倒地起立、侧手翻与手撑跳箱。（摘要，§1，§3–4，表 1–5，图 1–4）",
+        "innovations": [
+          "灰盒物理嵌入世界模型：网络仅预测 15 个候选支撑连杆在 4 个 5 ms 子区间的接触旋量与 35 维广义残差力，经已知空间雅可比与含隐式阻尼的拉格朗日前向动力学积分下一状态；消融拿掉前向动力学使 LAFAN1 分段 MPJPE 从 240.63 mm 恶化至 277.50 mm。（§3.2，§4.3，式 2、4–5，表 5）",
+          "可微库仑摩擦锥投影与仿真旋量消歧监督：用平移 Softplus 与径向 \\(\\tanh\\) 压缩保证法向力恒正无梯度死区、水平力落在摩擦锥 \\(\\|F_{xy}\\|_2\\le\\mu F_z\\) 内且力矩上界正比于 \\(F_z\\)；直接用仿真器算出的单连杆接触旋量监督消除多点支撑静不定内力歧义，配 \\(10^{-3}\\mathcal{L}_{\\text{res}}\\) 防止残差架空物理模型。（§3.2，式 3、6–7，表 5）",
+          "想象展开中的动态局部地形重采样：为策略、价值网络与力预测器引入自中心朝向对齐的 \\(21\\times 21\\) 局部高程图，并在 32 步想象推进的每一步按预测基座位姿做可微双线性插值更新高程输入，支持静态箱体与楼梯等场景交互（HSI）。（§3.2–3.3，§4.2–4.3，表 3–4，图 2、4b）"
+        ],
+        "implementation": [
+          "1. 状态、候选连杆特征与地形编码｜控制 29 自由度 AgiBot A3（控制步长 20 ms，广义位形 \\(Q_t\\in\\mathbb{R}^{36}\\)、广义速度 \\(\\nu_t\\in\\mathbb{R}^{35}\\)）。力预测输入 \\(x_t\\in\\mathbb{R}^{238}\\) 拼接朝向不变状态特征、动作 \\(a_t\\in\\mathbb{R}^{29}\\)、回合参数 \\(\\xi\\)（摩擦系数、关节零偏、躯干质心偏移）及 15 个候选支撑连杆的高度、相对基座位置与线速度；地形任务额外拼接 \\(21\\times 21\\)（间距 0.1 m）局部高程图的 64 维 CNN 编码。（§3.1–3.2，第 3–4 页）",
+          "2. 旋量约束与两步半隐式积分｜每 20 ms 预测 \\(W_t\\in\\mathbb{R}^{4\\times 15\\times 6}\\) 与 \\(\\tau_{\\text{res},t}\\in\\mathbb{R}^{35}\\)，约束映射为 \\(F_z=mg\\log(1+\\exp(u_z-2))\\)、\\(F_{xy}=\\mu F_z(\\tanh\\rho/\\rho)u_{xy}\\)、\\(n=F_z(\\ell_{b,x},\\ell_{b,y},\\mu\\ell_{b,z})\\odot\\tanh(u_n)\\)。分两步 \\(\\Delta=10\\,\\text{ms}\\) 求解 \\((M^{(i)}+\\Delta B^{(i)})(\\nu^{(i+1)}-\\nu^{(i)})=\\Delta(\\tau_{\\text{tot},t}^{(i)}-h^{(i)})\\) 并以流形算子 \\(\\oplus\\) 更新位形。（§3.2，式 3–5，第 4–5 页）",
+          "3. 模型拟合与双通道 BPTT 策略优化｜单张 H800 训练 10 万轮。回放抽 8 帧窗口开环推演 7 步最小化 \\(\\mathcal{L}_{\\text{state}}+\\mathcal{L}_{\\text{wrench}}+10^{-3}\\mathcal{L}_{\\text{res}}\\)（仿真力矩按 \\(n_b^\\star=n_c^\\star+(c-p_b)\\times F^\\star\\) 平移至连杆原点）。冻结 \\(\\phi,\\psi\\) 展开 \\(H=32\\) 步最大化存活加权回报，末端自举与 \\(\\lambda=0.95\\) 价值目标均截断于 \\(V_{\\max}=r_{\\max}/(1-\\gamma)\\)；动作导数同时经解析 PD 力矩与神经接触旋量两条支路反传。部署时丢弃世界模型与 Critic，仅运行 50 Hz 策略。（§3.2–3.3，§4，式 6–9，图 2–3）",
+          "4. 实验边界｜18 个 OmniXtreme 高难片段上根系相对 MPJPE 降 19.7%、WM 误差降 43.2%；高强度非足接触组获最大回报增益（+0.0126），低强度非足接触组全局 MPJPE 反升 5.77 mm。GRAIL 仅取 3 类静态地形子集（9,736 段，不含动态物体抓取）；10 页预印本未报告单轮训练耗时、网络层宽及真机局部高程图的感知获取方式。（§4.2–4.3，表 1–5，第 6–8 页）"
+        ]
+      },
+      "en": {
+        "title": "DynaMimic: A Physics-Informed World Model for Humanoid Motion Tracking",
+        "authors": "Chaoyue Xing, Linyi Huang, Yiting He, Yixuan Yin, Siqi Hou, Yi Zhang, Liyuan Pan, Miaomiao Liu, Daqi Liu",
+        "institutions": "The Australian National University; AgiBot; The Hong Kong University of Science and Technology (Guangzhou); Beijing Institute of Technology",
+        "status": "Full paper reviewed",
+        "takeaway": "Retains SuperMimic's online 32-step first-order BPTT training loop while replacing its black-box MLP transition with neural contact-wrench prediction (under smooth friction-cone bounds and simulator wrench supervision) plus closed-form Lagrangian semi-implicit integration and resampled local height maps.",
+        "tags": [
+          "DynaMimic",
+          "Physics-Informed World Model",
+          "Differentiable Physics",
+          "Contact Wrench",
+          "BPTT",
+          "Motion Tracking",
+          "Terrain Parkour",
+          "AgiBot A3",
+          "Sim-to-Real"
+        ],
+        "mainContent": "Implicit neural world models such as SuperMimic map states and actions directly to next states, suffering from rollout drift and corrupted action Jacobians around support transitions like floor push-ups, cartwheels, and vaults. Keeping the outer short-horizon actor–critic loop unchanged, DynaMimic decomposes the world model into a candidate-link contact-wrench and residual-force predictor \\(\\mathcal{F}_\\phi\\) paired with a closed-form Lagrangian rigid-body integrator \\(I_{\\text{phys}}\\), jointly supervised by multi-step state trajectories and simulator-recorded link wrenches, while bilinearly resampling local height maps along imagined rollouts. On an AgiBot A3 humanoid, DynaMimic lowers world-frame MPJPE by 18.6% across 60 full LAFAN1 sequences relative to SuperMimic, reduces MPJPE by 14.9% on A3 Parkour (66.15 to 56.28 mm) and 10.8% on GRAIL terrain clips (141.88 to 126.57 mm) given identical local height maps, and deploys zero-planning policies on hardware for floor recovery, cartwheels, and box vaults. (Abstract, §1, §3–4, Tables 1–5, Figs. 1–4)",
+        "innovations": [
+          "Gray-box physics-embedded transition: predicts 6D contact wrenches over four 5 ms intervals at 15 candidate support links plus a 35D generalized residual force, integrating next states via spatial Jacobians and implicitly damped Lagrangian forward dynamics; removing forward dynamics degrades 10 s LAFAN1 MPJPE from 240.63 mm to 277.50 mm. (§3.2, §4.3, Eqs. 2, 4–5, Table 5)",
+          "Differentiable Coulomb cone projection & simulator wrench supervision: enforces positive normal loads without zero-gradient dead zones via shifted softplus, bounds shear forces within \\(\\|F_{xy}\\|_2\\le\\mu F_z\\), and scales moment limits with \\(F_z\\); supervises per-link wrenches directly from simulator records to resolve multi-contact force indeterminacy alongside \\(10^{-3}\\mathcal{L}_{\\text{res}}\\) regularization. (§3.2, Eqs. 3, 6–7, Table 5)",
+          "Dynamic terrain resampling in imagination: conditions the actor, critic, and force predictor on heading-aligned \\(21\\times 21\\) local height maps updated at every imagined step via differentiable bilinear interpolation at the predicted base pose for static human–scene interaction (HSI). (§3.2–3.3, §4.2–4.3, Tables 3–4, Figs. 2, 4b)"
+        ],
+        "implementation": [
+          "1. State, candidate-link kinematics & terrain features | Controls a 29-DoF AgiBot A3 at 50 Hz (20 ms step; \\(Q_t\\in\\mathbb{R}^{36}, \\nu_t\\in\\mathbb{R}^{35}\\)). Force predictor input \\(x_t\\in\\mathbb{R}^{238}\\) stacks heading-invariant state features, \\(a_t\\in\\mathbb{R}^{29}\\), episode context \\(\\xi\\) (friction, joint offsets, torso CoM shift), and height, base-relative position, and linear velocity for 15 candidate links, plus a 64D CNN feature of the \\(21\\times 21\\) (0.1 m grid) height map on terrain. (§3.1–3.2, pp. 3–4)",
+          "2. Wrench bounds & two-step semi-implicit Euler | Outputs \\(W_t\\in\\mathbb{R}^{4\\times 15\\times 6}\\) and \\(\\tau_{\\text{res},t}\\in\\mathbb{R}^{35}\\), projected via \\(F_z=mg\\log(1+\\exp(u_z-2))\\), \\(F_{xy}=\\mu F_z(\\tanh\\rho/\\rho)u_{xy}\\), and \\(n=F_z(\\ell_{b,x},\\ell_{b,y},\\mu\\ell_{b,z})\\odot\\tanh(u_n)\\). Integrates two \\(\\Delta=10\\,\\text{ms}\\) substeps solving \\((M^{(i)}+\\Delta B^{(i)})(\\nu^{(i+1)}-\\nu^{(i)})=\\Delta(\\tau_{\\text{tot},t}^{(i)}-h^{(i)})\\) with manifold update \\(\\oplus\\). (§3.2, Eqs. 3–5, pp. 4–5)",
+          "3. Model fitting & dual-path BPTT policy optimization | Trained for 100k cycles on one NVIDIA H800. Fits 7-step open-loop rollouts on 8-state replay windows with \\(\\mathcal{L}_{\\text{state}}+\\mathcal{L}_{\\text{wrench}}+10^{-3}\\mathcal{L}_{\\text{res}}\\) (shifting simulator moments via \\(n_b^\\star=n_c^\\star+(c-p_b)\\times F^\\star\\)). Freezes \\(\\phi,\\psi\\) over \\(H=32\\) imagined steps, capping terminal bootstrap and \\(\\lambda=0.95\\) value targets at \\(V_{\\max}=r_{\\max}/(1-\\gamma)\\); gradients flow through both analytic PD torques and predicted wrenches. Deploys \\(\\pi_\\theta\\) alone at 50 Hz. (§3.2–3.3, §4, Eqs. 6–9, Figs. 2–3)",
+          "4. Empirical scope | Cuts root-relative MPJPE by 19.7% and WM MSE by 43.2% on 18 OmniXtreme intervals; peaks in return gain (+0.0126) on high-intensity non-foot contacts while world MPJPE rises by 5.77 mm on low-intensity non-foot contacts. Evaluates static terrain subsets only (no dynamic object manipulation), and the 10-page v1 preprint omits wall-clock times, network widths, and hardware height-map sensing details. (§4.2–4.3, Tables 1–5, pp. 6–8)"
+        ]
+      }
+    },
+    {
+      "id": "p-bfm-perceptive-humanoid-control",
+      "aliases": [
+        "P-BFM",
+        "ERI"
+      ],
+      "categories": [
+        "k1-reward",
+        "k1-goals",
+        "k3-perception"
+      ],
+      "contexts": [
+        "locomotion",
+        "parkour-terrain",
+        "sim2real",
+        "imitation-teleop"
+      ],
+      "pdf": "https://arxiv.org/pdf/2610.15833v1",
+      "project": "https://roboparty.github.io/P-BFM/",
+      "arxiv": "https://arxiv.org/abs/2610.15833v1",
+      "year": "2026",
+      "venue": "arXiv:2610.15833v1",
+      "zh": {
+        "title": "P-BFM: Perceptive Behavioral Foundation Models for Humanoid Control via Unsupervised Reinforcement Learning",
+        "authors": "Xue Wang, Yitang Li, Yiming Zhang, Siqin Wang, Junhan Sun, Zhihao Liu, Yaojie Shen, Jingbo Yuan, Hao Zhao, Qingdu Li",
+        "institutions": "University of Shanghai for Science and Technology; Tsinghua University; RoboPartyLab; Zhejiang University; Harbin Institute of Technology",
+        "status": "全文已精读",
+        "takeaway": "通过非对称 FB 分解（后向网络 \\(B_\\phi(x)\\) 剔除地形以锁定半径 16 球面上的地形无关意图，前向网络 \\(F_\\psi\\) 与 8 帧深度视觉策略承担地形条件化执行）配合仅约束朝向与水平速度的显式根节点指令 ERI，仅用 40 条平地动捕先验在多地形在线交互中学会跨地形全身控制。",
+        "tags": [
+          "P-BFM",
+          "Forward-Backward Representation",
+          "Unsupervised RL",
+          "Perceptive Locomotion",
+          "Explicit Root Instructions",
+          "Depth Sensing",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "将全身行为基座扩展到真实三维地形时，同一行为意图在不同地形几何下需要截然不同的步高、落脚点与接触姿态；收集「动作 × 地形」配对示范面临组合爆炸，而纯潜空间无监督 RL 遇到台阶易出现航向漂移或阶前原地踏步。P-BFM 将控制分解为地形无关意图与地形条件化执行：后向网络 \\(B_\\phi(x)\\) 仅编码不含地形的身体状态以统一平地参考动作、目标姿态与状态奖励，前向网络 \\(F_\\psi(\\xi,a,z)\\) 与融合 8 帧深度特征的感知策略通过复杂地形在线交互学习自适应实现，并引入显式根节点指令（ERI）单独监督全局航向与水平速度、释放竖直运动适应。仅使用 40 条平地 LaFAN 序列预训练单个冻结策略，在 994 段未见 SOMA 动作与 7 类地形评测中将航向误差降至 \\(6.7^\\circ\\)、抗推恢复率提升至 61.4%（超越 UFO 的 16.6% 与 PMT 的 0.5%），并零样本部署于搭载机载深度的实体 Unitree G1 完成跟踪、任意姿态到达、奖励推理、遥操作与跨障抗扰恢复。（摘要，§1，§4–5，表 1–2，图 1–6）",
+        "innovations": [
+          "非对称地形解耦的 FB 意图空间：\\(B_\\phi(x)\\) 仅接收 527 维纯身体状态并投影至 \\(\\mathbb{S}^{255}(16)\\)，确保同一平地动作、目标姿态或奖励函数在任意地形映射为同一潜向量 \\(z\\)；\\(F_\\psi(o_c,a,z)\\) 读取含 273 维特权地形高度的 1209 维观测，通过单步 Bellman 自举（\\(\\gamma=0.98\\)）与深度策略在 7 类地形交互中内生习得跨地形步态与接触调整，无需地形配对示范或离线轨迹优化。（§3.2，§4.3–4.4，式 1、7、12，表 3–4）",
+          "显式根节点指令（ERI）与子空间解耦监督：用 \\(c_{h,t}=m_{h,t}[1-\\cos\\Delta\\psi_t,\\sin\\Delta\\psi_t]^\\top\\) 与含有效性掩码位的机身系水平速度 \\(c_{v,t}=[m_{v,t}R(-\\psi_t)\\mathbf{v}_{t,xy}^\\star,m_{v,t}]^\\top\\) 显式区分受控驻停与自由潜变量模式；专属评论家 \\(Q_H,Q_V\\) 仅用余弦与水平面 Huber 损失（\\(\\sigma_v=0.5\\,\\text{m/s}\\)）约束平面输运，放空竖直速度 \\(v_z\\) 供视觉适应地形起伏，消除无监督潜控制的偏航与阶前踏步。（§4.2，§5.3，式 3–4、20–22，表 2，图 4）",
+          "截断梯度的视觉—本体速度估计与自适应多评论家联合训练：37 帧深度缓存抽取 8 帧 \\(18\\times 32\\) 图像经共享 CNN 与零初值 GRU 聚合为 \\(\\mathbf{h}_t^v\\in\\mathbb{R}^{256}\\)，与不含 \\(z_t\\) 和指令的本体历史共同预测偏航系三维根速度 \\(\\hat{\\mathbf{v}}_t^{\\text{yaw}}\\) 并对策略截断梯度；策略目标以 \\(\\alpha=\\operatorname{sg}(\\langle|Q_{\\text{FB}}^-|\\rangle)\\) 动态缩放判别器 \\(Q_D\\)、6 项物理安全 \\(Q_A\\) 与 ERI 评论家 \\(Q_H,Q_V\\)，支撑单权重真机零样本迁移。（§4.1，§4.3，附录 A.1–A.4，式 2、5–6、15–18，表 5–7）"
+        ],
+        "implementation": [
+          "1. 感知编码与可部署速度估计｜50 Hz 策略（200 Hz 物理）维护 37 帧深度缓冲，含回合固定延迟 \\(\\delta\\sim\\mathrm{Uniform}\\{0,1\\}\\) 每隔 5 帧取 8 帧（跨度 0.7 s），裁剪下半中心至 \\(18\\times 32\\)、\\(3\\times 3\\) 高斯平滑并截断归一化至 \\([0,2.5]\\,\\text{m}\\)；经共享三层 CNN 与每步零初值单向 GRU 输出 \\(\\mathbf{h}_t^v\\in\\mathbb{R}^{256}\\)。速度估计器拼接 \\([o_t^p,\\mathbf{h}_t^v]\\in\\mathbb{R}^{721}\\)（\\(o_t^p\\in\\mathbb{R}^{465}\\) 含 64 维本体、29 维前步动作与 4 步历史）经 `721→512→256→3` MLP 回归 \\(\\hat{\\mathbf{v}}_t^{\\text{yaw}}\\)，以 \\(\\operatorname{sg}(\\hat{\\mathbf{v}}_t^{\\text{yaw}})\\) 喂给策略，估计损失同时更新估计器与深度编码器。（§4.1，附录 A.1–A.2，式 2、13–15，表 3、5）",
+          "2. 双分支策略、非对称评论家与优化｜策略将低维观测与截断速度拼为 \\(u_t\\in\\mathbb{R}^{473}\\)（ERI 跳过运行均值方差标准化），分 `473→2048→1024` 与 `[u_t,z_t]∈R^729→2048→1024` 两支，拼上 \\(\\mathbf{h}_t^v\\) 得 2304 维，经 `P_{2304,2048}`、6 个 `R_{2048}` Mish 残差块与 \\(\\tanh\\) 输出 \\(a_t\\in\\mathbb{R}^{29}\\)。\\(F_\\psi\\) 与 \\(Q_D,Q_A,Q_H,Q_V\\) 均采用双成员集成，读取 \\([o_c,z]\\in\\mathbb{R}^{1465}\\) 与 \\([o_c,a]\\in\\mathbb{R}^{1238}\\)；FB 自举取双网络均值，策略与标量评论家自举取保守下界 \\(\\min\\)，后向正交正则系数 100。在 MJLab 用 \\(8\\times\\text{H200}\\)（总批大小 8192）训练 1.92 亿步约 10 小时。（§4.3，§5，附录 A.1、A.3–A.5，式 8–12、16–32，表 4、6–8）",
+          "3. 零样本三模态意图推理｜冻结全部参数后统一经 \\(B_\\phi\\) 编码并投影至模长 \\(\\sqrt{256}=16\\)：跟踪与实时遥操取未来 \\(L_t=\\min(8,T-t)\\) 帧平地参考均值 \\(\\mathcal{P}(\\frac{1}{L_t}\\sum B_\\phi(x_{t+k}^{\\text{ref}}))\\) 并启用 ERI；姿态到达取 \\(\\mathcal{P}(B_\\phi(x^\\star))\\)；奖励推理取回放池加权 \\(\\mathcal{P}(\\frac{1}{N}\\sum r(x_i)B_\\phi(x_i))\\)。真机 Unitree G1 搭载 RealSense D435i（关闭自动曝光、固定 \\(1600\\,\\mu\\text{s}\\)、60 Hz `480×270` 最近邻映射裁剪为 `18×32`，CPU 50 Hz 编码）。（§4.4，§5.4，附录 A.12，式 7，表 12）",
+          "4. 归因证据与评测边界｜在 7 类地形 × 10 级难度上，Seen 40 条 LaFAN 序列去航向使 \\(E_{\\text{head}}^{\\text{root}}\\) 从 \\(6.9^\\circ\\) 升至 \\(19.3^\\circ\\)，去速度使 \\(E_{\\text{vel}}^{\\text{root}}\\) 从 0.25 升至 0.41 m/s 且恢复率降至 22.4%（完整版 41.2%）。附录表 11 类别均衡 SOMA 恢复评测中完整版 `RR@5s` 为 69.56%，去航向/速度降至 45.44%/52.31%，而去掉视觉感知（`w/o Perception`）仍达 66.04%，表明聚合恢复增益主要由 ERI 与多地形盲探索鲁棒性贡献，视觉主要支撑高阶台阶落脚与跨障；此外 Seen 对比中 PMT 仅测其唯一公开轨迹，且 `RR@5s` 仅考核航向 \\(<30^\\circ\\) 与水平速度误差 \\(\\le 0.5\\,\\text{m/s}\\)。（§5.1–5.3，附录 A.6–A.11，表 1–2、9–11）"
+        ]
+      },
+      "en": {
+        "title": "P-BFM: Perceptive Behavioral Foundation Models for Humanoid Control via Unsupervised Reinforcement Learning",
+        "authors": "Xue Wang, Yitang Li, Yiming Zhang, Siqin Wang, Junhan Sun, Zhihao Liu, Yaojie Shen, Jingbo Yuan, Hao Zhao, Qingdu Li",
+        "institutions": "University of Shanghai for Science and Technology; Tsinghua University; RoboPartyLab; Zhejiang University; Harbin Institute of Technology",
+        "status": "Full paper reviewed",
+        "takeaway": "Factorizes perceptive humanoid control into terrain-invariant behavioral intents via a terrain-free backward map \\(B_\\phi(x)\\) on \\(\\mathbb{S}^{255}(16)\\) and terrain-conditioned execution via a depth-perceptive policy and privileged forward model \\(F_\\psi\\), paired with Explicit Root Instructions (ERI) for yaw and planar velocity using only 40 flat-ground MoCap clips.",
+        "tags": [
+          "P-BFM",
+          "Forward-Backward Representation",
+          "Unsupervised RL",
+          "Perceptive Locomotion",
+          "Explicit Root Instructions",
+          "Depth Sensing",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "Extending humanoid behavioral foundation models to 3D terrains requires realizing the same behavioral intent through distinct step heights, footholds, and contacts without enumerating combinatorial terrain–motion demonstrations, while purely latent unsupervised RL suffers from yaw drift and stepping in place before obstacles. P-BFM encodes flat-ground references, goal poses, and state rewards through a terrain-free backward representation \\(B_\\phi(x)\\) into a shared intent space, trains a depth-conditioned policy and terrain-aware forward representation \\(F_\\psi(\\xi,a,z)\\) via online interaction across diverse terrains, and introduces Explicit Root Instructions (ERI) to supervise heading and planar velocity while leaving vertical motion free to adapt. Trained with only 40 flat-ground LaFAN sequences, a single frozen policy achieves \\(6.7^\\circ\\) heading error and 61.4% perturbation recovery on 994 unseen SOMA motions across 7 terrain families (outperforming UFO at 16.6% and PMT at 0.5%), and transfers zero-shot to a Unitree G1 with onboard depth for tracking, goal reaching, reward inference, teleoperation, and recovery. (Abstract, §1, §4–5, Tables 1–2, Figs. 1–6)",
+        "innovations": [
+          "Asymmetric terrain-decoupled FB intent space: \\(B_\\phi(x)\\) encodes 527D terrain-free body states onto \\(\\mathbb{S}^{255}(16)\\) so identical flat-ground motions, goals, or rewards yield identical latents across terrains, while \\(F_\\psi(o_c,a,z)\\) observes 1209D inputs including 273D privileged terrain heights under 1-step Bellman bootstrapping (\\(\\gamma=0.98\\)) to drive emergent terrain-adaptive execution. (§3.2, §4.3–4.4, Eqs. 1, 7, 12, Tables 3–4)",
+          "Explicit Root Instructions (ERI) & subspace supervision: encodes \\(c_{h,t}=m_{h,t}[1-\\cos\\Delta\\psi_t,\\sin\\Delta\\psi_t]^\\top\\) and heading-frame planar velocity \\(c_{v,t}=[m_{v,t}R(-\\psi_t)\\mathbf{v}_{t,xy}^\\star,m_{v,t}]^\\top\\) to separate supervised stopping from unconstrained latents; critics \\(Q_H,Q_V\\) apply cosine and planar Huber losses (\\(\\sigma_v=0.5\\,\\text{m/s}\\)) without constraining vertical velocity \\(v_z\\), preventing yaw drift and stalling before stairs. (§4.2, §5.3, Eqs. 3–4, 20–22, Table 2, Fig. 4)",
+          "Stop-gradient visual-proprioceptive velocity estimation & adaptive critic scaling: aggregates 8 cropped \\(18\\times 32\\) depth frames over 0.7 s via a shared CNN and zero-init GRU into \\(\\mathbf{h}_t^v\\in\\mathbb{R}^{256}\\), estimating yaw-frame 3D root velocity \\(\\hat{\\mathbf{v}}_t^{\\text{yaw}}\\) without latent/instruction inputs and passing \\(\\operatorname{sg}(\\hat{\\mathbf{v}}_t^{\\text{yaw}})\\) to the actor; scales \\(Q_D,Q_A,Q_H,Q_V\\) by \\(\\alpha=\\operatorname{sg}(\\langle|Q_{\\text{FB}}^-|\\rangle)\\) for zero-shot hardware transfer. (§4.1, §4.3, App. A.1–A.4, Eqs. 2, 5–6, 15–18, Tables 5–7)"
+        ],
+        "implementation": [
+          "1. Perception & velocity estimator | At 50 Hz policy / 200 Hz physics, samples 8 frames every 5 steps from a 37-frame depth buffer with per-episode latency \\(\\delta\\sim\\mathrm{Uniform}\\{0,1\\}\\), cropping rows `18:36` and cols `16:48` to \\(18\\times 32\\) with \\(3\\times 3\\) Gaussian smoothing and \\([0,2.5]\\,\\text{m}\\) clipping, encoded by a 3-layer CNN and zero-init GRU into \\(\\mathbf{h}_t^v\\in\\mathbb{R}^{256}\\). An MLP (`721→512→256→3`) maps \\([o_t^p,\\mathbf{h}_t^v]\\) to \\(\\hat{\\mathbf{v}}_t^{\\text{yaw}}\\), updating both estimator and visual encoder while stopping actor gradients through \\(\\hat{\\mathbf{v}}_t^{\\text{yaw}}\\). (§4.1, App. A.1–A.2, Eqs. 2, 13–15, Tables 3, 5)",
+          "2. Dual-branch actor, asymmetric critics & training | Concatenates 470D low-dim inputs (ERI bypasses running standardization) with \\(\\operatorname{sg}(\\hat{\\mathbf{v}}_t^{\\text{yaw}})\\) into \\(u_t\\in\\mathbb{R}^{473}\\), encodes `473→2048→1024` and `[u_t,z_t]∈R^729→2048→1024`, fuses with \\(\\mathbf{h}_t^v\\) (`2304→2048`) through six `R_{2048}` Mish residual blocks and \\(\\tanh\\) to \\(a_t\\in\\mathbb{R}^{29}\\). Two-member ensembles for \\(F_\\psi\\) and \\(Q_D,Q_A,Q_H,Q_V\\) process \\([o_c,z]\\in\\mathbb{R}^{1465}\\) and \\([o_c,a]\\in\\mathbb{R}^{1238}\\); FB targets use ensemble means while actor/scalar critics use conservative minima, trained for 192M steps (~10 h) on \\(8\\times\\text{H200}\\) (batch 8192) in MJLab. (§4.3, §5, App. A.1, A.3–A.5, Eqs. 8–12, 16–32, Tables 4, 6–8)",
+          "3. Zero-shot intent inference & hardware | Encodes tracking/teleop via \\(\\mathcal{P}(\\frac{1}{L_t}\\sum_{k=0}^{L_t-1}B_\\phi(x_{t+k}^{\\text{ref}}))\\) with \\(L_t=\\min(8,T-t)\\) and active ERI, goal poses via \\(\\mathcal{P}(B_\\phi(x^\\star))\\), and rewards via \\(\\mathcal{P}(\\frac{1}{N}\\sum r(x_i)B_\\phi(x_i))\\) at norm 16. Deployed on Unitree G1 with RealSense D435i (auto-exposure off, \\(1600\\,\\mu\\text{s}\\), 60 Hz `480×270` mapped to `18×32`, 50 Hz CPU encoding). (§4.4, §5.4, App. A.12, Eq. 7, Table 12)",
+          "4. Attribution & evaluation scope | Across 7 terrains × 10 levels on 40 LaFAN clips, removing heading raises \\(E_{\\text{head}}^{\\text{root}}\\) from \\(6.9^\\circ\\) to \\(19.3^\\circ\\) and removing velocity raises \\(E_{\\text{vel}}^{\\text{root}}\\) from 0.25 to 0.41 m/s (RR drops from 41.2% to 22.4%). In App. Table 11 (category-balanced SOMA), full P-BFM reaches 69.56% `RR@5s` vs. 45.44%/52.31% without heading/velocity and 66.04% `w/o Perception`, showing aggregate recovery gains stem largely from ERI and blind multi-terrain robustness while vision governs high-step footholds; Seen PMT tests only its single released trajectory, and `RR@5s` checks heading \\(<30^\\circ\\) and planar velocity error \\(\\le 0.5\\,\\text{m/s}\\). (§5.1–5.3, App. A.6–A.11, Tables 1–2, 9–11)"
+        ]
+      }
+    },
+    {
+      "id": "cv-qmix-simulation-aided-rl",
+      "aliases": [
+        "CV-Qmix",
+        "Simulation-aided RL with Control Variates"
+      ],
+      "categories": [
+        "k4-adaptation",
+        "k6-learning"
+      ],
+      "contexts": [
+        "sim2real",
+        "real-robot-rl",
+        "locomotion"
+      ],
+      "pdf": "https://arxiv.org/pdf/2611.12643",
+      "project": "https://github.com/OmerHemo/Simulation-Aided-Reinforcement-Learning-with-Control-Variates",
+      "arxiv": "https://arxiv.org/abs/2611.12643",
+      "year": "2026",
+      "venue": "NeurIPS 2026",
+      "zh": {
+        "title": "Simulation-aided Reinforcement Learning with Control Variates",
+        "authors": "Omer Hemo, Ido Sefi, Mirco Mutti, Aviv Tamar, Kfir Y. Levy",
+        "institutions": "Technion - Israel Institute of Technology",
+        "status": "全文已精读",
+        "takeaway": "利用物理仿真器状态重置将真实与仿真 TD 误差耦合在同一 \\((s,a)\\) 上，再用边际密度比 \\(w(s,a)\\) 对齐访问分布并构造对称加减的控制变量损失（CV-Qmix），把仿真动力学偏差从学习目标期望中精确抵消，只留作方差缩减。",
+        "tags": [
+          "CV-Qmix",
+          "Control Variates",
+          "Off-Dynamics RL",
+          "Policy Evaluation",
+          "SAC",
+          "CQL",
+          "Sim-to-Real"
+        ],
+        "mainContent": "当物理仿真器存在严重动力学偏差时，直接将仿真与真实转移混合训练（Reg-Qmix）会把策略评估与优化目标拉向有偏不动点，而对完整转移 \\((s,a,s')\\) 做重要性采样（IS）在确定性物理引擎下又会导致权重爆炸。本文提出基于控制变量（Control Variates）的策略评估方法 CV-Qmix：对每条真实转移将仿真器重置回相同状态 \\(s\\) 执行动作 \\(a\\) 以耦合实-仿 TD 误差，并用域分类器估计边际密度比 \\(w_\\psi(s,a)\\) 配合对称零掩码 \\(I_m=\\mathbb{I}\\{w_\\psi<\\beta_w\\}\\) 与自适应权重 \\(\\lambda\\) 抵消仿真偏差，随后将其嵌入在线 SAC 与离线 CQL 的 Critic 更新。在 Humanoid 策略评估及 Ant、Walker2D、Hopper、Puck Sliding 等多尺度动力学失配 MuJoCo 实验中，CV-Qmix 在大 Sim Gap 下显著优于 Reg-Qmix、PAR、VGDF 与纯真实训练，且方差更低、对离线停训点更不敏感。（摘要，§1，§4–6，表 18，图 1–3）",
+        "innovations": [
+          "两步分层去偏的 CV-TD 目标（式 2、定理 4.1）：用仿真器状态重置消除次态转移核差异，把 IS 从易爆炸的三元组 \\((s,a,s')\\) 降维到平滑的二元组边际分布 \\(w(s,a)=P_{\\mathrm{real}}^\\pi(s,a)/P_{\\mathrm{sim}}^\\pi(s,a)\\)；分布对齐后，仿真动力学偏差在控制变量加减两项中精确抵消，梯度期望严格无偏（\\(\\mathbb{E}[\\hat{g}_\\lambda]=\\mathbb{E}[\\hat{g}_0]\\)），失配仅进入方差项并受 \\(1/n\\) 与 \\(\\lambda\\) 控制。",
+          "对称零掩码 \\(I_m\\) 与自适应软门控 \\(\\lambda\\)（式 4、算法 1、附录 A.3）：对 \\(w_\\psi(s,a)\\ge\\beta_w\\)（默认 3.0）的样本同时屏蔽减项与加项，在不破坏无偏性的前提下将 IS 方差上界封顶于 \\(\\beta_w\\) 倍；在 loss 层面用标量协方差比 \\(\\hat{\\lambda}=\\operatorname{Cov}((\\delta^\\mathrm{real})^2,(\\delta^\\mathrm{sim})^2)/\\mathbb{V}((\\delta^\\mathrm{sim})^2)\\) 做 EMA 更新，实证中 \\(\\hat{\\lambda}\\) 随 Sim Gap 增大自动衰减（Ant：\\(0.37\\to 0.21\\to 0.08\\)；Walker2D：\\(0.45\\to 0.32\\to 0.25\\)）。",
+          "模块化嵌入在线与离线 Actor-Critic（§5）：仅替换 Critic 的策略评估损失即可无缝接入在线 SAC（改用软 Bellman 目标）与离线 CQL（将保守正则项分别施加于真实池与仿真池，防止 \\(N\\gg n\\) 稀释真实数据正则），推理部署阶段完全不依赖仿真器、分类器或状态重置。"
+        ],
+        "implementation": [
+          "1. 耦合数据构造与掩码 CV 损失｜对每条真实转移 \\((s,a,r,s')\\in\\mathcal{D}_{\\mathrm{real}}\\)，将 MuJoCo 仿真器硬重置到 \\(s\\) 执行 \\(a\\) 采样 \\(K\\) 个仿真次态（确定性仿真 \\(K=1\\)）构造 \\(\\tilde{\\mathcal{D}}_{\\mathrm{real}}\\)；用 2 层 256 维 MLP 域分类器 \\(P_\\psi(\\mathrm{real}|s,a)\\)（weight decay 0.2）估计 \\(w_\\psi(s,a)\\) 并裁剪至 \\([0,3]\\)，设 \\(\\beta_w=3.0\\) 计算掩码损失 \\(L_{\\mathrm{CV}}(\\theta)\\) 后做非负裁剪 \\(\\operatorname{clip}(L_{\\mathrm{CV}},0,\\infty)\\)，其中 \\(V^T,w_\\psi,I_m,\\lambda\\) 均阻断梯度。（§4.2–4.4，附录 C.2、D，式 4，表 7）",
+          "2. 在线 SAC 微调与高更新比训练｜Ant/Walker2D 微调先在有偏仿真器预训练，再按每 5 步 Critic 更新采 1 步真实数据、每步采 100 步仿真数据微调（Critic batch 真实 64 / 仿真 256，Actor batch 真实 128 / 仿真 64，\\(\\gamma=0.99,\\tau=0.005,\\lambda\\) 初值 0、衰减 0.001）；Hopper/Sliding 样本效率实验采用每 10 次更新 1 步真实交互。（§5.1，§6.2，附录 C.1–C.3，表 1–2、7、11–17）",
+          "3. 离线 CQL 与边界条件｜离线实验先在仿真器训好行为策略，再用同一策略同时采集 \\(\\mathcal{D}_{\\mathrm{real}}\\) 与大得多（如 50 倍）的 \\(\\mathcal{D}_{\\mathrm{sim}}\\)，CQL 惩罚权重 \\(\\alpha_{\\mathrm{CQL}}=0.5\\) 且分池计算；方法依赖仿真器精确状态重置（暂未直接覆盖视觉/POMDP），且理论无偏性依赖准确的密度比估计与分布重叠。（§5.2，§6.2，§8，表 5）"
+        ]
+      },
+      "en": {
+        "title": "Simulation-aided Reinforcement Learning with Control Variates",
+        "authors": "Omer Hemo, Ido Sefi, Mirco Mutti, Aviv Tamar, Kfir Y. Levy",
+        "institutions": "Technion - Israel Institute of Technology",
+        "status": "Full paper reviewed",
+        "takeaway": "Couples real and simulated TD errors at identical \\((s,a)\\) pairs via simulator state resets, aligns state-action visitation with marginal density ratios \\(w(s,a)\\), and applies a symmetric control-variate loss (CV-Qmix) that cancels simulator dynamics bias in expectation while reducing critic gradient variance.",
+        "tags": [
+          "CV-Qmix",
+          "Control Variates",
+          "Off-Dynamics RL",
+          "Policy Evaluation",
+          "SAC",
+          "CQL",
+          "Sim-to-Real"
+        ],
+        "mainContent": "When a simulator has substantial dynamics mismatch, naive sim-and-real mixing (Reg-Qmix) biases the learned value function and policy, whereas transition-level importance sampling over \\((s,a,s')\\) suffers from exploding ratios under deterministic physics. This paper introduces CV-Qmix, a control-variate policy evaluation objective that resets the simulator to visited real states \\(s\\) to couple real and simulated TD errors, aligns state-action distributions via a classifier-estimated marginal ratio \\(w_\\psi(s,a)\\) with symmetric zero masking \\(I_m=\\mathbb{I}\\{w_\\psi<\\beta_w\\}\\) and adaptive \\(\\lambda\\), and plugs directly into online SAC and offline CQL critics. Across Humanoid policy evaluation and Ant, Walker2D, Hopper, and Puck Sliding benchmarks with perturbed physics, CV-Qmix matches or outperforms Reg-Qmix, PAR, VGDF, and real-only training—especially under large sim-to-real gaps—with lower variance and greater offline stopping stability. (Abstract, §1, §4–6, Table 18, Figs. 1–3)",
+        "innovations": [
+          "Two-stage hierarchical debiasing via CV-TD (Eq. 2, Theorem 4.1): simulator resets absorb next-state transition mismatch so IS is only needed on the smoother marginal \\(w(s,a)=P_{\\mathrm{real}}^\\pi(s,a)/P_{\\mathrm{sim}}^\\pi(s,a)\\); once aligned, simulator dynamics bias cancels identically in expectation (\\(\\mathbb{E}[\\hat{g}_\\lambda]=\\mathbb{E}[\\hat{g}_0]\\)), pushing dynamics mismatch solely into a \\(\\lambda\\)-controlled, \\(1/n\\)-scaled variance term.",
+          "Symmetric zero masking \\(I_m\\) and adaptive soft gating \\(\\lambda\\) (Eq. 4, Alg. 1, App. A.3): masking both subtracted and added simulator terms whenever \\(w_\\psi(s,a)\\ge\\beta_w\\) (default 3.0) preserves unbiasedness while bounding IS variance by \\(\\beta_w\\); EMA-smoothed loss-level \\(\\hat{\\lambda}=\\operatorname{Cov}((\\delta^\\mathrm{real})^2,(\\delta^\\mathrm{sim})^2)/\\mathbb{V}((\\delta^\\mathrm{sim})^2)\\) automatically decays as the sim gap grows (Ant: \\(0.37\\to 0.21\\to 0.08\\); Walker2D: \\(0.45\\to 0.32\\to 0.25\\)).",
+          "Drop-in critic module for online SAC and offline CQL (§5): replaces only the critic TD loss (using soft Bellman targets for SAC and separate real/sim CQL regularization to prevent \\(N\\gg n\\) from under-regularizing real data); inference deploys only the actor \\(\\pi_\\phi\\) with zero simulator or classifier overhead."
+        ],
+        "implementation": [
+          "1. Coupled dataset & masked CV loss | For each real tuple \\((s,a,r,s')\\in\\mathcal{D}_{\\mathrm{real}}\\), resets MuJoCo to \\(s\\) and steps \\(a\\) for \\(K\\) simulated next states (\\(K=1\\) for deterministic physics) to build \\(\\tilde{\\mathcal{D}}_{\\mathrm{real}}\\); a 2-layer 256D MLP domain classifier \\(P_\\psi(\\mathrm{real}|s,a)\\) (weight decay 0.2) estimates \\(w_\\psi(s,a)\\) clipped to \\([0,3]\\) with mask threshold \\(\\beta_w=3.0\\), and the empirical loss is clipped via \\(\\operatorname{clip}(L_{\\mathrm{CV}},0,\\infty)\\) with stop-gradient on \\(V^T,w_\\psi,I_m,\\lambda\\). (§4.2–4.4, App. C.2, D, Eq. 4, Table 7)",
+          "2. Online SAC finetuning & high-UTD training | Ant/Walker2D finetuning pretrains in the biased simulator then updates with 1 real step per 5 critic updates and 100 sim steps per update (critic batch 64 real / 256 sim, actor batch 128 real / 64 sim, \\(\\gamma=0.99,\\tau=0.005,\\lambda_0=0\\), decay 0.001); Hopper/Sliding sample-efficiency runs use 10 updates per real interaction. (§5.1, §6.2, App. C.1–C.3, Tables 1–2, 7, 11–17)",
+          "3. Offline CQL & scope limits | Offline runs collect \\(\\mathcal{D}_{\\mathrm{real}}\\) and a much larger \\(\\mathcal{D}_{\\mathrm{sim}}\\) (e.g., 50x) using the same sim-pretrained behavior policy with separate CQL penalties (\\(\\alpha_{\\mathrm{CQL}}=0.5\\)); requires exact simulator state resets (not yet validated on POMDPs/vision or real hardware) and relies on accurate density-ratio estimation and state-action overlap. (§5.2, §6.2, §8, Table 5)"
+        ]
+      }
+    },
+    {
       "id": "trust-what-repeats-capped-world-model",
       "aliases": [
         "Trust What Repeats",

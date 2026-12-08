@@ -2779,6 +2779,19 @@
     },
     {
       "source": "supermimic-differentiable-world-model",
+      "target": "dynamimic-physics-informed-world-model",
+      "type": "extension",
+      "reason": {
+        "zh": "DynaMimic 沿用 SuperMimic 的在线采样与 32 步一阶 BPTT 策略训练闭环，将其隐式状态转移 MLP 替换为候选连杆接触旋量预测（含单边摩擦锥投影与仿真内力监督）加闭式拉格朗日前向动力学，并通过想象步高程图重采样扩展至地形交互。",
+        "en": "DynaMimic retains SuperMimic's online 32-step BPTT loop while replacing its implicit state MLP with constrained contact-wrench prediction, simulator wrench supervision, closed-form Lagrangian dynamics, and resampled terrain height maps."
+      },
+      "basis": {
+        "zh": "DynaMimic §1、§3.1–3.3 直接在 SuperMimic [12] 框架上构建物理嵌入世界模型，并在 §4 表 1–5 全程以其作为主基线对比。",
+        "en": "DynaMimic §1 and §3.1–3.3 directly build upon SuperMimic [12] and benchmark against it across §4 Tables 1–5."
+      }
+    },
+    {
+      "source": "supermimic-differentiable-world-model",
       "target": "trust-what-repeats-capped-world-model",
       "type": "extension",
       "reason": {
@@ -2801,6 +2814,32 @@
       "basis": {
         "zh": "原文 §I、§II（Concurrent work）与 §V-A（Why per rollout）直接引用并对比同期工作 ∇Mimic [8] 的逐时间步裁剪机制。",
         "en": "Sections I, II (Concurrent work), and V-A (Why per rollout) directly cite and contrast concurrent work ∇Mimic [8]."
+      }
+    },
+    {
+      "source": "dynamimic-physics-informed-world-model",
+      "target": "trust-what-repeats-capped-world-model",
+      "type": "complement",
+      "reason": {
+        "zh": "从正交方向治理 SuperMimic 接触想象反传的失真问题：DynaMimic 改造世界模型结构（嵌入约束接触旋量与拉格朗日动力学）提升接触转移与导数物理一致性，本文保持纯 MLP 世界模型不变，在优化端截断未获确认的重尾轨迹梯度并用模型全库打分重塑重置课程。",
+        "en": "Tackle contact-induced gradient pathology in SuperMimic from orthogonal angles: DynaMimic embeds constrained contact wrenches and Lagrangian dynamics into the world model, while Trust What Repeats keeps the MLP world model intact, capping unconfirmed heavy-tail rollout gradients and ranking full-library resets with the model."
+      },
+      "basis": {
+        "zh": "依据两篇论文原文与库内卡片综合整理；二者为同期独立扩展 SuperMimic 的互补路线。",
+        "en": "Synthesized from both papers and library cards as concurrent, complementary extensions of SuperMimic."
+      }
+    },
+    {
+      "source": "neuralsim-augmenting-differentiable-simulators-with-neur",
+      "target": "dynamimic-physics-informed-world-model",
+      "type": "concept",
+      "reason": {
+        "zh": "NeuralSim 确立在解析可微刚体动力学中嵌入神经力/残差模块的思想；DynaMimic 将混合刚体动力学与学习接触旋量引入人形全身跟踪的在线想象策略优化闭环。",
+        "en": "NeuralSim embeds learned force modules inside analytical differentiable rigid-body dynamics; DynaMimic brings hybrid learned contact wrenches and Lagrangian integration into imagined rollouts for humanoid tracking."
+      },
+      "basis": {
+        "zh": "DynaMimic §2 直接引用 NeuralSim [8] 作为混合可微刚体仿真的前置工作。",
+        "en": "DynaMimic §2 directly cites NeuralSim [8] as prior work on hybrid differentiable rigid-body simulation."
       }
     },
     {
@@ -3412,6 +3451,45 @@
       "basis": {
         "zh": "FIBER §II-B 引用 LessMimic [14] 并在 §IV-A 表 I 直接将其作为感知规划基线对比。",
         "en": "FIBER §II-B cites LessMimic [14] and directly benchmarks against it under perceptive planning in §IV-A Table I."
+      }
+    },
+    {
+      "source": "bfm-zero-humanoid-control",
+      "target": "p-bfm-perceptive-humanoid-control",
+      "type": "extension",
+      "reason": {
+        "zh": "P-BFM 沿用 BFM-Zero 在 256 维超球面上的 FB-CPR 三模态提示接口与安全辅助评论家，将后向网络限制为无地形身体状态编码、为策略和前向网络引入机载深度与特权地形特征，并新增显式根节点指令（ERI）将零样本真机控制从平地扩展至三维复杂地形。",
+        "en": "P-BFM extends BFM-Zero's 256D spherical FB-CPR prompt interface and safety critics with asymmetric depth/terrain perception and Explicit Root Instructions (ERI) for 3D terrain-adaptive humanoid control."
+      },
+      "basis": {
+        "zh": "P-BFM §2.1 直接引用 BFM-Zero 作为基于 FB 表征的无感知人形基座前置工作，并在此基础上集成深度感知与 ERI。",
+        "en": "P-BFM §2.1 directly cites BFM-Zero as a non-perceptive FB humanoid foundation precursor and builds perceptive terrain adaptation upon this paradigm."
+      }
+    },
+    {
+      "source": "ufo-unsupervised-humanoid-control",
+      "target": "p-bfm-perceptive-humanoid-control",
+      "type": "extension",
+      "reason": {
+        "zh": "UFO 提供无环境感知的人形无监督 FB 控制框架，在复杂地形跟踪中易发生航向漂移与跨障停滞；P-BFM 引入多帧深度编码、可部署速度估计与显式根节点指令（ERI），在 994 段未见 SOMA 跨地形评测中大幅降低航向误差并提升抗推恢复率。",
+        "en": "UFO provides a blind unsupervised FB humanoid framework prone to yaw drift on rough terrain; P-BFM adds multi-frame depth perception, velocity estimation, and ERI to improve terrain tracking and recovery."
+      },
+      "basis": {
+        "zh": "P-BFM §2.1 引用 UFO 并在 §5.1 表 1、附录表 11 全程将其作为无监督人形基线在相同地形下直接对比。",
+        "en": "P-BFM §2.1 cites UFO and directly benchmarks against it across matched terrains in §5.1 Table 1 and Appendix Table 11."
+      }
+    },
+    {
+      "source": "belief-fb-zero-shot-unseen-dynamics",
+      "target": "p-bfm-perceptive-humanoid-control",
+      "type": "contrast",
+      "reason": {
+        "zh": "都解决环境动力学/地形变化对原始 FB 共享表征的干扰：Belief-FB 从无奖励状态—动作历史推断隐式环境上下文并条件化前向网络；P-BFM 针对可观测三维地形，保持后向网络 \\(B_\\phi(x)\\) 对地形全盲以锁定任务语义，而用特权高程与机载深度非对称条件化 \\(F_\\psi\\) 与策略。",
+        "en": "Both resolve environment-induced interference in FB: Belief-FB infers latent dynamics context from interaction history for F, whereas P-BFM keeps B terrain-free while conditioning F and the actor on terrain heightfields and depth."
+      },
+      "basis": {
+        "zh": "依据库内卡片与随读讨论整理；关系说明为跨论文机制综合。",
+        "en": "Synthesized from library cards and reading notes; cross-paper mechanism comparison."
       }
     }
   ],
