@@ -9814,6 +9814,77 @@
           "3. Deployment & scope | Runs zero-shot at 50 Hz on the 29-DoF Unitree G1 onboard PC using a head-mounted Intel RealSense D435i (640×480@60 FPS downsampled to 224×224) for box pick-and-place (20 cm init radius) and ball catch-and-throw (qualitatively demonstrated without a real-world success-rate table); \\(\\pi_B\\) and \\(\\pi_T\\) are trained per task on shared references, and 5-bounce single-hand dribbling did not transfer to real hardware due to narrow FOV and real depth noise. (§IV-A–C, Figs. 1, 3–4, Tables II–III)"
         ]
       }
+    },
+    {
+      "id": "pods-policy-optimization-differentiable-simulation",
+      "aliases": [
+        "PODS"
+      ],
+      "categories": [
+        "k5-decision"
+      ],
+      "contexts": [
+        "manipulation"
+      ],
+      "pdf": "https://proceedings.mlr.press/v139/mora21a/mora21a.pdf",
+      "project": "https://proceedings.mlr.press/v139/mora21a.html",
+      "arxiv": "",
+      "year": "2021",
+      "venue": "ICML 2021 (PMLR 139)",
+      "zh": {
+        "title": "PODS: Policy Optimization via Differentiable Simulation",
+        "authors": "Miguel Zamora, Momchil Peychev, Sehoon Ha, Martin Vechev, Stelian Coros",
+        "institutions": "苏黎世联邦理工学院（ETH Zurich）；佐治亚理工学院（Georgia Institute of Technology）",
+        "status": "全文已精读",
+        "takeaway": "把可微仿真策略优化拆成轨迹空间（TS）高斯-牛顿二阶动作更新（配合线搜索保单调）与参数空间（PS）打包 MSE 监督拟合两步交替，既绕开长时域策略 BPTT 与网络 Hessian，又把各时间步悬殊的动力学曲率一次性解耦。",
+        "tags": [
+          "PODS",
+          "Differentiable Simulation",
+          "Policy Optimization",
+          "Gauss-Newton",
+          "Second-Order Optimization",
+          "Trajectory Space",
+          "Underactuated Control"
+        ],
+        "mainContent": "针对传统无模型 RL 在高精度欠驱动负载操控中动作有噪、训练极慢，而端到端 BPTT 易遭梯度消失/爆炸且无法在网络参数空间承担二阶 Hessian 的问题，PODS 提出在轨迹空间与参数空间交替优化确定性策略。每轮先用当前策略 \\(\\pi_\\theta\\) 推演并将动作序列 \\(\\bar{a}\\) 解耦为独立变量，仅利用可微仿真器给出的一阶状态-动作雅可比 \\(\\mathrm{d}s/\\mathrm{d}\\bar{a}\\) 构造高斯-牛顿曲率近似 \\(\\hat{H}\\)，执行带线搜索的二阶动作更新保证回报单调提升，再将改进后的动作序列作为固定目标对 \\(\\pi_\\theta\\) 做打包 MSE 监督回归。在 2D/3D 单摆、双摆、绳驱负载、离散 3D 绳索与 162 维桌面铺布等纯仿真基准上，二阶 PODS 一致取得优于 SAC、PPO、GPS 与 BPTT 的最终回报，训练耗时比 SAC 快 10–30 倍。",
+        "innovations": [
+          "轨迹空间与参数空间解耦交替（TS–PS）：把前向 rollout 得到的动作序列 \\(\\bar{a}=(a_0,\\dots,a_{N-1})\\) 视为独立变量，仅沿物理动力学反向求导到动作层，切断策略网络 \\(\\pi_\\theta\\) 的多步闭环连乘，随后通过监督 MSE 损失 \\(L_\\theta\\) 把改进动作投影回网络参数，无需 Critic 或 KL 散度约束。（§2，§3.1，Eq. 5–10，Alg. 1）",
+          "低维轨迹空间高斯-牛顿二阶预条件：利用已有的一阶仿真雅可比 \\(\\mathrm{d}s/\\mathrm{d}\\bar{a}\\) 拼接正半定高斯-牛顿近似 \\(\\hat{H}=(\\mathrm{d}s/\\mathrm{d}\\bar{a})^\\top (\\partial^2 V/\\partial s^2)(\\mathrm{d}s/\\mathrm{d}\\bar{a}) + \\partial^2 V/\\partial \\bar{a}^2\\)，无需物理二阶导或神经网络 Hessian 即可解开多步敏感度差异与跨步耦合；2D 单摆 50 步消融表明一阶 PODS 收敛慢于 BPTT，二阶 PODS 才显著胜出。（§3.2，§4.1，Eq. 13–14，Fig. 3）",
+          "线搜索单调改进与动作目标限位：在轨迹空间直接用仿真器对步长 \\(\\alpha_a\\) 做线搜索确保 \\(V^{\\bar{a}}(s_0) > V^{\\pi_\\theta}(s_0)\\)，使后续参数空间的多步监督回归围绕局部安全目标收敛，避免梯度过冲；这一“动作目标 + 多步回归”外壳后来也被 ∇Mimic 等工作借用于驯服刚性接触梯度尖峰。（§3.3，§4.1）"
+        ],
+        "implementation": [
+          "1. 仿真器与导数｜采用基于质点-弹簧网络的解析可微仿真器与 BDF2 高阶隐式积分器（低数值阻尼），通过灵敏度分析解析计算下三角状态-动作雅可比 \\(\\mathrm{d}s/\\mathrm{d}\\bar{a}\\)；桌面铺布任务额外采用解析可微摩擦接触模型。（§4，§4.2，Fig. 2、5）",
+          "2. 交替优化循环｜每轮采集 \\(k=4000\\)（或 \\(k=500\\)）条固定时域 rollout，对每条轨迹执行一次带线搜索的一阶（Eq. 6）或二阶高斯-牛顿（Eq. 14）动作更新，随后在改进轨迹 \\(s(\\bar{a}_i)\\) 上对 \\(L_\\theta = \\frac{1}{k}\\sum_{i,t}\\frac{1}{2}\\|\\pi_\\theta(s_{t,i})-a_{t,i}\\|^2\\) 运行 50 步 Adam 梯度下降。（§3.1–3.3，Alg. 1）",
+          "3. 实验与边界｜全部实验在纯仿真中完成，使用已知可微二次型奖励（位置、速度与动作正则）；在 8 项摆/绳任务上比 SAC 快 10–30 倍且稳态动能与定点误差更低，但在非光滑/稀疏奖励、全局探索以及高频刚性切换接触场景下的适用性未在原文验证。（§4–5，Table 1，Fig. 4、6）"
+        ]
+      },
+      "en": {
+        "title": "PODS: Policy Optimization via Differentiable Simulation",
+        "authors": "Miguel Zamora, Momchil Peychev, Sehoon Ha, Martin Vechev, Stelian Coros",
+        "institutions": "ETH Zurich; Georgia Institute of Technology",
+        "status": "Full paper reviewed",
+        "takeaway": "Alternates between trajectory-space (TS) Gauss-Newton second-order action updates with line search and parameter-space (PS) batched MSE supervised projection, avoiding long-horizon policy BPTT and neural-network Hessians while preconditioning ill-conditioned multi-step dynamics.",
+        "tags": [
+          "PODS",
+          "Differentiable Simulation",
+          "Policy Optimization",
+          "Gauss-Newton",
+          "Second-Order Optimization",
+          "Trajectory Space",
+          "Underactuated Control"
+        ],
+        "mainContent": "To overcome noisy actions and high compute costs in model-free RL as well as vanishing/exploding gradients and intractable policy Hessians in end-to-end BPTT, PODS alternates between trajectory-space and parameter-space optimization for deterministic policies. Each epoch rolls out \\(\\pi_\\theta\\), treats the executed action sequence \\(\\bar{a}\\) as independent variables, builds a Gauss-Newton curvature approximation \\(\\hat{H}\\) directly from the simulator's first-order Jacobian \\(\\mathrm{d}s/\\mathrm{d}\\bar{a}\\), applies a line-searched second-order update to guarantee monotonic value improvement, and fits \\(\\pi_\\theta\\) to the improved action targets via batched MSE regression. Across 2D/3D pendulums, cable-driven payloads, a discretized 3D rope, and a 162-D cloth-laying benchmark in simulation, second-order PODS consistently outperforms SAC, PPO, GPS, and BPTT in final reward while running 10–30× faster than SAC.",
+        "innovations": [
+          "Trajectory-space / parameter-space decoupling (TS–PS): treats rollout actions \\(\\bar{a}=(a_0,\\dots,a_{N-1})\\) as free variables and stops physical backpropagation at the action level, cutting multi-step policy-network recurrence and projecting improved actions back into \\(\\pi_\\theta\\) via supervised MSE \\(L_\\theta\\) without a critic or KL penalty. (§2, §3.1, Eqs. 5–10, Alg. 1)",
+          "Cheap second-order Gauss-Newton preconditioning in TS: forms the positive semidefinite approximation \\(\\hat{H}=(\\mathrm{d}s/\\mathrm{d}\\bar{a})^\\top (\\partial^2 V/\\partial s^2)(\\mathrm{d}s/\\mathrm{d}\\bar{a}) + \\partial^2 V/\\partial \\bar{a}^2\\) using only first-order simulator Jacobians, resolving sensitivity disparities and cross-step coupling without physics second derivatives or policy Hessians; 50-step 2D pendulum ablations show 1st-order PODS trails BPTT while 2nd-order PODS decisively wins. (§3.2, §4.1, Eqs. 13–14, Fig. 3)",
+          "Line-searched monotonic targets: performs simulator line search on \\(\\alpha_a\\) so \\(V^{\\bar{a}}(s_0) > V^{\\pi_\\theta}(s_0)\\) before supervised fitting, preventing overshoot and enabling multi-step regression on fixed local targets—an outer action-target scheme later adapted by works such as ∇Mimic to stabilize stiff-contact gradients. (§3.3, §4.1)"
+        ],
+        "implementation": [
+          "1. Simulator & derivatives | Uses an analytically differentiable mass-spring simulator with BDF2 implicit integration (minimal numerical damping) and sensitivity analysis to compute the lower-triangular Jacobian \\(\\mathrm{d}s/\\mathrm{d}\\bar{a}\\); the cloth-laying task adds an analytically differentiable frictional contact model. (§4, §4.2, Figs. 2, 5)",
+          "2. Alternating loop | Collects \\(k=4000\\) (or \\(k=500\\)) finite-horizon rollouts per epoch, computes one line-searched 1st-order (Eq. 6) or 2nd-order Gauss-Newton (Eq. 14) action update per rollout, and runs 50 Adam steps on \\(L_\\theta = \\frac{1}{k}\\sum_{i,t}\\frac{1}{2}\\|\\pi_\\theta(s_{t,i})-a_{t,i}\\|^2\\) along the improved states \\(s(\\bar{a}_i)\\). (§3.1–3.3, Alg. 1)",
+          "3. Results & boundaries | Evaluated solely in simulation with known differentiable quadratic rewards (position, velocity, action regularization); runs 10–30× faster than SAC with higher reward across the 8 pendulum/cable tasks, while sparse/non-smooth rewards, global exploration, and high-frequency rigid impact contacts remain unverified in the paper. (§4–5, Table 1, Figs. 4, 6)"
+        ]
+      }
     }
   ]
 }
