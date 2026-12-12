@@ -9885,6 +9885,82 @@
           "3. Results & boundaries | Evaluated solely in simulation with known differentiable quadratic rewards (position, velocity, action regularization); runs 10–30× faster than SAC with higher reward across the 8 pendulum/cable tasks, while sparse/non-smooth rewards, global exploration, and high-frequency rigid impact contacts remain unverified in the paper. (§4–5, Table 1, Figs. 4, 6)"
         ]
       }
+    },
+    {
+      "id": "oncue-reusing-whole-body-policy-precision-manipulation",
+      "aliases": [
+        "OnCue"
+      ],
+      "categories": [
+        "k4-adaptation",
+        "k4-identification"
+      ],
+      "contexts": [
+        "loco-manipulation",
+        "manipulation",
+        "sim2real"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.16075",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2612.16075",
+      "year": "2026",
+      "venue": "arXiv:2612.16075v1",
+      "zh": {
+        "title": "OnCue: Reusing a Humanoid Whole-Body Policy for Precision Manipulation",
+        "authors": "Keqi Zhu, Zhengyao Wang, Zixuan Li, Chenhan Xiong, Haoyang Li, Liyun Yan, Yizhi Chen, Zhanxiang Cao, Yue Gao",
+        "institutions": "浙江大学；上海交通大学 RL2 Lab；上海创智学院；同济大学",
+        "status": "全文已精读",
+        "takeaway": "冻结预训练全身 RL 策略权重，在策略观测入口用因果关节响应模型扣除外部臂控与可选躯干支撑理应引起的关节位速增量并保持物理 IMU 原样输入，在不重训下肢的前提下消除臂-身冲突，同时通过局部线性化筛查防范过快响应时间触发的 25 Hz 速度反馈振荡。",
+        "tags": [
+          "OnCue",
+          "Policy Reuse",
+          "Whole-Body Control",
+          "Feedback Cancellation",
+          "Precision Manipulation",
+          "Stability Screening",
+          "Sim-to-Real",
+          "Unitree G1"
+        ],
+        "mainContent": "针对预训练人形全身 RL 策略在部署期直接覆写手臂目标（Naive Override）会经编码器触发剧烈臂-身冲突、而重训下肢或学习任务残差成本高且受限于训练手臂范围的问题，OnCue 在策略观测接口引入部署期反馈抵消机制实现零重训复用。该方法将世界系任务路径交由读取原始编码器的模型臂控（Arm IK/ID）执行，可选在互不重叠的腰腿关节上叠加开环预览支撑，同时用匹配执行器滞后时间 \\(\\tau_r\\) 的因果关节响应模型从送入冻结策略的关节位置与速度中扣除预期外加运动（物理 IMU 保持不变），并利用标称轨迹的局部线性化筛查排除过快 \\(\\tau_r\\) 引发的 25 Hz 交替振荡。在 MuJoCo 仿真中，OnCue 将台球自身起点完成数从 28/400 提升至 389/400、中位骨盆峰值偏移从 46.24 mm 降至 7.48 mm，在三类跨控制器迁移任务共 300 次测试中实现零摔倒（Naive Override 摔倒 266 次），并在 1.8× 扩大画图上零手臂训练追平同预算重训下肢；在无动捕 Unitree G1 机载实测中实现 18/24 长台切球进袋（出射角中位误差 \\(0.38^\\circ\\)，5 名新手平均 11/24）。",
+        "innovations": [
+          "观测端因果反馈抵消与支撑协同：用因果关节响应模型预测外加臂控与可选预览支撑指令产生的关节位置与速度增量并从策略观测中扣除（策略侧运动学同步按修正关节重算），同时保留原始物理 IMU 与真实跟踪误差残差；在台球任务上不仅将完成数从 28/400 提至 389/400，还使开环躯干支撑 \\(f_B\\) 开启后骨盆 RMS 再降近一半（8.21 → 4.31 mm，而 Naive Override 配 \\(f_B\\) 反致 4/20 中止），且抵消支撑关节较 Arm-only 在高速支撑组再降 27% 骨盆 RMS（6.01 → 4.40 mm）。（§3.1–3.2，§4.1，Fig. 2，Table 1a–b）",
+          "速度通路振荡机制与部署前局部稳定性筛查：揭示直接相减或单步延迟必然发散，扫描响应时间 \\(\\tau_r\\) 呈现清晰谷底（台球约 20 ms），偏慢残留冲突，偏快（台球 \\(\\le 15.5\\) ms）则通过速度观测通路放大交替指令并诱发 25 Hz 振荡（局部线性化呈负实部主导特征值，且仅修正位置可稳定至 12 ms 佐证速度通路）；基于单条标称轨迹的局部线性化筛查器在台球 22 组条件下全命中，并在另一速度跟踪策略上零漏报追踪偏移后的失稳边沿（Fig. 4c 为 22/24 一致，含 2 例保守误报）。（§3.3，§4.3，Fig. 3b、4c）",
+          "跨底座零重训迁移与无动捕实机验证：不改底座权重且关闭 \\(f_B\\)，将默认臂部响应模型直接复用到深蹲模仿（画图）、速度跟踪（伸手）与偏航跟踪（抗推举物）三类策略，300 次配对测试零摔倒且 1.8× 深蹲画图以零手臂训练追平 13.9 GPU-h 重训下肢（右手 Q3 为 12.4 vs. 32.5 mm，且零力矩/限幅越界）；在 29 自由度 Unitree G1 机载实测中 24 杆切球进 18 杆，149 杆实测 25 Hz 振幅全部低于 0.01 rad 阈值，实机对照 Naive Override 三杆全触发保护急停。（§4.2，§4.4，Table 1c，Fig. 4–5）"
+        ],
+        "implementation": [
+          "1. 架构与接口流程｜世界系任务路径（台球由视觉锁定过架杆手的球杆轴线）经模型运动学/动力学臂控（Arm IK/ID，读原始编码器）生成手臂指令，可选开环支撑 \\(B\\) 预览臂轨作用于与手臂不相交的腿腰关节；外加指令经平滑过渡（接管 \\(\\lambda\\uparrow\\) / 交回 \\(\\lambda\\downarrow\\)）与冻结策略 \\(\\pi\\) 指令合成下发底层关节 PD，同时因果关节响应模型 \\(\\Phi\\) 预测外加运动并从送入 \\(\\pi\\) 的位速观测中扣除且在交回后持续衰减防跳变（注：arXiv v1 正文未列出显式解析公式，具体实现细节留待代码开源）。（§3.1–3.2，Fig. 2）",
+          "2. 稳定性筛查与实机系统｜针对候选响应时间 \\(\\tau_r\\)，围绕单条已完成的标称轨迹对耦合闭环做局部线性化以在部署前拦截负实部交替失稳区；真机部署为运行在 29 自由度 Unitree G1 机载 Orin NX 上的 C++ 控制器，仅依赖头部 RGB-D 相机、关节编码器、物理 IMU 与 ArUco 标记（无动捕），外部 240 fps 高速相机仅用于评测出射角，23 次有效击球中位误差 \\(0.38^\\circ\\)（21/23 在 \\(1^\\circ\\) 内，凡落入 \\(\\pm 0.56^\\circ\\) 袋口带全部进袋），中位骨盆偏移 6.9 mm 且双脚未退步，149 杆 25 Hz 振幅中位 0.0023 / 最大 0.0084 rad。（§3.3，§4.3–4.4，Fig. 5）",
+          "3. 基线对比与已知边界｜在台球仿真上零任务训练优于每种子 200M 步训练的残差策略 ResGAC（侧向漂移 2.2 vs. 3.3–3.4 mm，在 ResGAC 训练起点上持平 2.1 mm），并省去每底座 13.5–29.5 GPU-h 的下肢重训及其域外崩塌（重训伸手域外 10/30 摔倒）；但固定 \\(\\tau_r\\) 在接触、负载或姿态变化时需重标定，渐变解冻的 ramped Freeze 在 1.8× 深蹲中途交回已与 OnCue 持平（35.0 vs. 36.1 mm，硬解冻 Freeze 为 335 mm 且摔倒）且尚缺 400 局台球同条件对照，局部筛查器远离参考轨迹会掉准（如静态伸手），冻结底座也继承原平衡短板（如 30k 深蹲低起点离群点），且跨控制器仿真假设理想基座姿态与双脚静止、真机仅覆盖单一固定切球几何。（§4.1–4.2，§5，Table 1，Fig. 4）"
+        ]
+      },
+      "en": {
+        "title": "OnCue: Reusing a Humanoid Whole-Body Policy for Precision Manipulation",
+        "authors": "Keqi Zhu, Zhengyao Wang, Zixuan Li, Chenhan Xiong, Haoyang Li, Liyun Yan, Yizhi Chen, Zhanxiang Cao, Yue Gao",
+        "institutions": "Zhejiang University; RL2 Lab, Shanghai Jiao Tong University; Shanghai Innovation Institute; Tongji University",
+        "status": "Full paper reviewed",
+        "takeaway": "Reuses a frozen pretrained whole-body RL policy alongside an independent model-based arm controller and optional torso support by predicting and subtracting command-induced joint positions and velocities via a causal joint-response model while keeping physical IMU feedback untouched, paired with a local linearization stability screen to catch 25-Hz velocity-driven oscillation from overly fast response times.",
+        "tags": [
+          "OnCue",
+          "Policy Reuse",
+          "Whole-Body Control",
+          "Feedback Cancellation",
+          "Precision Manipulation",
+          "Stability Screening",
+          "Sim-to-Real",
+          "Unitree G1"
+        ],
+        "mainContent": "To reuse a pretrained whole-body humanoid RL policy for precision manipulation without costly lower-body or residual retraining—and without the severe arm-body conflict triggered when raw encoders feed naive arm overrides back to the policy—OnCue introduces deployment-time feedback cancellation at the policy observation interface. A model-based arm controller (Arm IK/ID) reads raw encoders to track a world-frame task path alongside optional open-loop preview support on disjoint body joints, while a causal joint-response model parameterized by response time \\(\\tau_r\\) predicts and subtracts command-induced joint positions and velocities from policy observations (leaving physical IMU feedback unchanged) and a pre-deployment local linearization screen catches 25-Hz alternating oscillation caused by overly fast response models. In MuJoCo simulation, OnCue raises billiards own-start completion from 28 to 389 of 400 (cutting median peak pelvis excursion from 46.24 to 7.48 mm), completes all 300 cross-controller transfer trials upright where Naive Override falls 266 times, and matches equal-budget lower-body retraining on 1.8× drawing without arm training; on a mocap-free Unitree G1 using only onboard sensing, it pockets 18 of 24 long cut shots (\\(0.38^\\circ\\) median outgoing angle error vs. 11/24 for five novices).",
+        "innovations": [
+          "Observation-interface causal feedback cancellation and support coupling: predicts command-induced joint position and velocity increments from added arm and optional preview-support commands and subtracts them from policy observations (recomputing policy-side kinematics) while preserving physical IMU feedback and genuine tracking-error residuals; on billiards this lifts completion from 28 to 389/400, enables open-loop torso support \\(f_B\\) to nearly halve pelvis RMS (8.21 → 4.31 mm, whereas Naive Override + \\(f_B\\) triggers 4/20 aborts), and cuts pelvis RMS by a further 27% over Arm-only (6.01 → 4.40 mm) under high-speed active support. (§3.1–3.2, §4.1, Fig. 2, Table 1a–b)",
+          "Velocity-pathway instability mechanism and pre-deployment local stability screen: shows direct subtraction and one-step delay always diverge, while sweeping \\(\\tau_r\\) traces a clear valley (~20 ms in billiards) where slower models leave conflict and overly fast ones (\\(\\le 15.5\\) ms) amplify velocity feedback into 25-Hz alternating oscillation with negative-real dominant eigenvalues (position-only correction stays stable to 12 ms); linearizing around a single completed nominal rollout matches all 22 billiards cases and tracks a separate velocity-tracking policy's shifted onset with zero misses (22/24 agreement with 2 conservative false alarms in Fig. 4c). (§3.3, §4.3, Figs. 3b, 4c)",
+          "Zero-retraining cross-controller transfer and onboard hardware validation: reuses the default arm response model with \\(f_B\\) off across squat-imitation (drawing), velocity-tracking (standing reach), and yaw-tracking (push-resistant holding) policies with 0/300 falls, matching a 13.9 GPU-h retrained lower body on 1.8× drawing with tighter right-hand spread (Q3 12.4 vs. 32.5 mm) and zero torque/clipping violations; on an onboard 29-DoF Unitree G1, it pockets 18/24 shots with all 149 logged strokes below the 0.01-rad 25-Hz threshold while live Naive Override fails 3/3 via guard auto-disable. (§4.2, §4.4, Table 1c, Figs. 4–5)"
+        ],
+        "implementation": [
+          "1. Architecture & interface | Converts a world-frame task path (a cue axis fixed through the bridge hand by perception in billiards) into arm commands via model-based kinematics and dynamics (Arm IK/ID reading raw encoders), optionally adds open-loop preview support \\(B\\) on disjoint leg/waist joints, blends added commands smoothly with the frozen policy \\(\\pi\\) at takeover (\\(\\lambda\\uparrow\\)) and handback (\\(\\lambda\\downarrow\\)), and runs causal response prediction \\(\\Phi\\) through post-handback decay to prevent observation jumps (note: arXiv v1 omits explicit analytical equations, deferring implementation details to code release). (§3.1–3.2, Fig. 2)",
+          "2. Stability screening & hardware setup | Screens candidate response times \\(\\tau_r\\) before deployment by linearizing the coupled system around one completed nominal rollout to flag negative-real alternating instability modes; hardware runs a C++ controller onboard a 29-joint Unitree G1's Orin NX using only the head RGB-D camera, encoders, physical IMU, and ArUco markers (no mocap), with external 240-fps video measuring outgoing ball angle—yielding \\(0.38^\\circ\\) median error over 23 valid impacts (21/23 within \\(1^\\circ\\), 100% sinking inside the \\(\\pm 0.56^\\circ\\) pocket band), 6.9 mm median pelvis excursion without stepping back, and 149 logged strokes with median 0.0023 / max 0.0084 rad 25-Hz amplitude vs. the 0.01-rad threshold. (§3.3, §4.3–4.4, Fig. 5)",
+          "3. Comparisons & known boundaries | Without task training, beats a 200M-transition/seed billiards residual policy ResGAC on cue drift (2.2 vs. 3.3–3.4 mm; matches 2.1 mm on ResGAC's training starts) and avoids 13.5–29.5 GPU-h/controller lower-body retraining and its out-of-range failures (retrained reach falls in 10/30 out-of-range trials); however, fixed \\(\\tau_r\\) can drift under contact, load, or posture changes, ramped Freeze already matches OnCue on 1.8× mid-squat handback (35.0 vs. 36.1 mm, whereas abrupt Freeze lurches 335 mm with 1 fall) without a matched 400-start billiards comparison yet, local screening degrades on distant motions (e.g., static reaching), frozen weights inherit base balance limits (low-start outliers on the 30k squat policy), transfer simulations assume ideal base orientation and stationary feet, and hardware tests cover a single cut geometry with active torso support. (§4.1–4.2, §5, Table 1, Fig. 4)"
+        ]
+      }
     }
   ]
 }
