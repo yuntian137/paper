@@ -9961,6 +9961,73 @@
           "3. Comparisons & known boundaries | Without task training, beats a 200M-transition/seed billiards residual policy ResGAC on cue drift (2.2 vs. 3.3–3.4 mm; matches 2.1 mm on ResGAC's training starts) and avoids 13.5–29.5 GPU-h/controller lower-body retraining and its out-of-range failures (retrained reach falls in 10/30 out-of-range trials); however, fixed \\(\\tau_r\\) can drift under contact, load, or posture changes, ramped Freeze already matches OnCue on 1.8× mid-squat handback (35.0 vs. 36.1 mm, whereas abrupt Freeze lurches 335 mm with 1 fall) without a matched 400-start billiards comparison yet, local screening degrades on distant motions (e.g., static reaching), frozen weights inherit base balance limits (low-start outliers on the 30k squat policy), transfer simulations assume ideal base orientation and stationary feet, and hardware tests cover a single cut geometry with active torso support. (§4.1–4.2, §5, Table 1, Fig. 4)"
         ]
       }
+    },
+    {
+      "id": "imperfect-world-models-are-exploitable",
+      "categories": [
+        "k5-fidelity",
+        "k5-horizon"
+      ],
+      "contexts": [
+        "vla-world-model"
+      ],
+      "pdf": "https://arxiv.org/pdf/2605.15960",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2605.15960",
+      "year": "2026",
+      "venue": "arXiv:2605.15960",
+      "zh": {
+        "title": "Imperfect World Models are Exploitable",
+        "authors": "Logan Mondal Bhamidipaty, Esmeralda S. Whitammer, David Abel, Mykel J. Kochenderfer, Subramanian Ramamoorthy",
+        "institutions": "University of Edinburgh; Stanford University",
+        "status": "全文已精读",
+        "takeaway": "将模型利用形式化为真实与近似转移核之间的策略排序倒挂（保序性破坏），借策略空间中有理价值函数的解析刚性证明任何含开集的策略类上不完美世界模型必然可被利用，并在松弛为 \\(\\varepsilon\\)-可利用后给出紧致安全规划时域 \\(H(\\varepsilon,\\delta)\\)。",
+        "tags": [
+          "World Models",
+          "Model Exploitation",
+          "Reward Hacking",
+          "Safe Horizon",
+          "Ordinal Safety",
+          "MBRL Theory"
+        ],
+        "mainContent": "针对现有世界模型理论多关注基数预测误差（Simulation Lemma）或局部 Bellman 等价（Value Equivalence）而难以刻画优化器钻模型空子的问题，论文将模型利用形式化为全局序数安全问题：当真实转移核 \\(\\mathcal{T}\\) 与近似世界模型 \\(\\mathcal{T}'\\) 对某对策略给出严格相反的优劣排序时即发生模型利用。由于价值函数对转移核呈非线性且转移核位于概率单纯形乘积中，Skalse et al. (2022) 针对奖励黑客的线性证明与有限策略集存在性安全网均无法直接迁移；作者转而在策略空间内部利用有限 MDP 价值函数的有理实解析性，证明只要策略集包含开集（涵盖全部平稳策略、\\(\\varepsilon\\)-次优策略与 \\(\\delta\\)-确定性策略），任意非平凡、非等价的价值函数对必然存在价值倒挂，从而统一推出模型利用必然性与奖励黑客定理 S1。进一步地，作者松弛为双向容差 \\(\\varepsilon\\)-可利用，结合紧致版 Simulation Lemma 推导出最坏情形紧致的安全有效规划时域 \\(H(\\varepsilon,\\delta)\\) 及其平方根经验律 \\(\\frac{1}{1-\\gamma}<\\sqrt{\\varepsilon/\\delta}\\)。",
+        "innovations": [
+          "首次给出世界模型利用的全局序数定义（Definition 1），并揭示模型利用与奖励黑客的不对称关系：任意模型利用实例均可构造性归约为奖励黑客（Proposition 3），反之不成立（Counterexample 1）；且在排除退化并补全 Skalse et al. 定理 S2 遗漏的非共线前提（Proposition 2）后，有限策略集上的安全代理存在性在转移模型上仍不成立（Counterexample 2）。（§2.2–3.2，App. B–C）",
+          "基于策略空间价值函数有理实解析性（Lemma 1）建立统一价值倒挂定理（Theorem 1）：任意内点处两梯度若线性无关或反向则局部必存在利用方向（Lemma 2），若在任意小开集上处处正比例同向则由解析刚性与连通等值面（Proposition 4）迫使全局严格保序等价（Lemma 3），一并导出不完美世界模型在常见策略集上必可被利用（Corollaries 1–2）并回收奖励黑客定理 S1（Corollary 3）。（§3.3，Fig. 1–2，App. B）",
+          "引入连续分级度量 \\(\\varepsilon\\)-可利用（Definition 3），借助 Lobel & Parr (2024) 紧致 Simulation Lemma 推导出保证 \\(\\varepsilon\\)-不可利用的闭式紧致安全时域 \\(H(\\varepsilon,\\delta)=\\frac{(1+\\varepsilon)+\\sqrt{(1-\\varepsilon)^2+4\\varepsilon/\\delta}}{2}\\)（Theorem 2）及近似标度律 \\(\\frac{1}{1-\\gamma}<\\sqrt{\\varepsilon/\\delta}\\)（Corollary 4），在序数视角量化单步全变差误差 \\(\\delta\\) 与有效规划视野的二次放大权衡。（§3.4，Fig. 3，App. B、E）"
+        ],
+        "implementation": [
+          "1. 理论设定与核心算子｜在有限状态（均可达）与有限动作（\\(|\\mathcal{A}|>1\\)）折扣 MDP 中，利用矩阵 Bellman 方程 \\(V^\\pi=(I-\\gamma P^\\pi)^{-1}R^\\pi\\) 导出 \\(J(\\pi)\\) 为策略概率的有理函数，从而在平稳策略单纯形内部 \\(\\Pi^+\\) 上实解析；由 Gram 行列式的实解析零点传播将小开集 \\(\\tilde{\\Pi}\\) 上的梯度共线推广到全空间，再经访问计数多胞体超平面截面的凸连通性构造严格递增重参数化 \\(J_2=\\bar{\\varphi}\\circ J_1\\)。（§2.1、§3.3，App. B）",
+          "2. 紧致构造与 3 状态数值示例｜Theorem 2 紧致性由 2 状态吸收 MDP 构造证明（两模型互换动作自环与以概率 \\(\\delta\\) 落入零奖励吸收态）；全文未进行大规模 RL 或真机实验，仅在 3 状态 2 动作 MDP（\\(\\gamma=0.9\\)，\\(R(s,a)=\\mathbf{1}\\{s=s_0\\}\\)）上对比四种模型关系与上界：面板 (a)–(d) 的实际最大倒挂为 0、0、0.66、4.35，而 Theorem 2 紧上界为 7.83、5.58、8.79、8.52（Corollary 4 为 40、14、81、64），表明经由最坏单步误差 \\(\\max_{s,a}\\delta\\) 推导的通用上界在具体 MDP 上仍高度保守。（§3.4，Fig. 1–3，App. B、D–E，Table 2）",
+          "3. 理论边界｜核心结果限于有限状态与有限动作 MDP 且依赖策略集在 \\(\\Pi^+\\) 中含开集，连续控制、POMDP 与低维神经网络策略流形尚未证明；有限策略集下不可利用模型存在的充要条件仍为未决问题（Open Question 1）；此外 Definition 3 要求双边价值差同时超过 \\(\\varepsilon\\)，区别于仅看规划器选中劣策所致的单边遗憾。（§3.2.2、§5）"
+        ]
+      },
+      "en": {
+        "title": "Imperfect World Models are Exploitable",
+        "authors": "Logan Mondal Bhamidipaty, Esmeralda S. Whitammer, David Abel, Mykel J. Kochenderfer, Subramanian Ramamoorthy",
+        "institutions": "University of Edinburgh; Stanford University",
+        "status": "Full paper reviewed",
+        "takeaway": "Formalizes model exploitation as policy-ordering inversion between true and approximate transition models, proves via real-analytic rigidity of rational value functions in policy space that imperfect world models are inevitably exploitable on any policy set containing an open subset, and derives a tight safe planning horizon \\(H(\\varepsilon,\\delta)\\) under relaxed \\(\\varepsilon\\)-exploitability.",
+        "tags": [
+          "World Models",
+          "Model Exploitation",
+          "Reward Hacking",
+          "Safe Horizon",
+          "Ordinal Safety",
+          "MBRL Theory"
+        ],
+        "mainContent": "Existing world-model theory largely evaluates approximation quality cardinally (Simulation Lemma) or locally (Value Equivalence), leaving open when an optimizer can exploit model errors. This paper defines model exploitation as a global ordinal failure—a value inversion where the true transition model \\(\\mathcal{T}\\) and proxy model \\(\\mathcal{T}'\\) strictly disagree on how to rank a pair of policies. Because policy value is nonlinear in transition probabilities and transition models live on a product of simplices rather than a vector space, neither the linear-algebraic proof nor the finite-policy-set existence guarantee for reward hacking (Skalse et al., 2022) transfers directly; moving into policy space and using the rationality and real-analyticity of finite-MDP value functions, the authors prove that any non-trivial, non-equivalent value pair admits an inversion on any policy set containing an open subset (including stationary, \\(\\varepsilon\\)-suboptimal, and \\(\\delta\\)-deterministic policies), unifying model exploitation with reward hacking Theorem S1. Relaxing to bilateral \\(\\varepsilon\\)-exploitability and invoking the tight simulation lemma yields a tight safe effective horizon \\(H(\\varepsilon,\\delta)\\) and square-root heuristic \\(\\frac{1}{1-\\gamma}<\\sqrt{\\varepsilon/\\delta}\\).",
+        "innovations": [
+          "Global ordinal definition of model exploitation (Definition 1) and formal asymmetry with reward hacking: every exploitable model pair constructively reduces to a hackable reward pair (Proposition 3), while the converse fails (Counterexample 1); even after adding the missing non-collinearity hypothesis to Skalse et al. Theorem S2 (Proposition 2) and ruling out degeneracies, finite policy sets admit no analogous existence guarantee for non-equivalent unexploitable transition models (Counterexample 2). (§2.2–3.2, App. B–C)",
+          "Unified value-inversion theorem (Theorem 1) via policy-space rationality (Lemma 1): linearly independent or antiparallel gradients at any interior point yield a local exploiting perturbation (Lemma 2), whereas everywhere positively proportional gradients on even a small open patch propagate across \\(\\Pi^+\\) by real-analytic rigidity and connected level sets (Proposition 4) to force global order equivalence (Lemma 3)—yielding inevitability of model exploitation on common policy classes (Corollaries 1–2) and recovering Theorem S1 (Corollary 3). (§3.3, Figs. 1–2, App. B)",
+          "Graded \\(\\varepsilon\\)-exploitability (Definition 3) and tight safe planning horizon (Theorem 2): combining bilateral inversion gaps with the tight simulation lemma of Lobel & Parr (2024) yields the exact tight threshold \\(H(\\varepsilon,\\delta)=\\frac{(1+\\varepsilon)+\\sqrt{(1-\\varepsilon)^2+4\\varepsilon/\\delta}}{2}\\) and heuristic \\(\\frac{1}{1-\\gamma}<\\sqrt{\\varepsilon/\\delta}\\) (Corollary 4), quantifying how worst-case single-step TV error \\(\\delta\\) compounds quadratically with effective horizon. (§3.4, Fig. 3, App. B, E)"
+        ],
+        "implementation": [
+          "1. Theoretical setup & proof machinery | Works in finite-state (all reachable), finite-action (\\(|\\mathcal{A}|>1\\)) discounted MDPs where \\(V^\\pi=(I-\\gamma P^\\pi)^{-1}R^\\pi\\) makes \\(J(\\pi)\\) rational and real-analytic on the interior stationary simplex \\(\\Pi^+\\); analytic vanishing of the gradient Gram determinant extends local positive proportionality from an open patch \\(\\tilde{\\Pi}\\) to all of \\(\\Pi^+\\), and convexity of occupancy-measure level sets yields a strictly increasing reparametrization \\(J_2=\\bar{\\varphi}\\circ J_1\\). (§2.1, §3.3, App. B)",
+          "2. Tightness construction & 3-state illustration | Tightness of Theorem 2 is realized by a 2-state absorbing MDP where \\(\\mathcal{T}_1,\\mathcal{T}_2\\) swap which action self-loops vs. leaks to a zero-reward absorbing state with probability \\(\\delta\\); the paper runs no large-scale RL or hardware experiments, illustrating the taxonomy and bounds on a 3-state, 2-action MDP (\\(\\gamma=0.9\\), \\(R(s,a)=\\mathbf{1}\\{s=s_0\\}\\)) where panels (a)–(d) have actual max gaps 0, 0, 0.66, and 4.35 vs. Theorem 2 bounds 7.83, 5.58, 8.79, and 8.52 (Corollary 4: 40, 14, 81, 64), highlighting conservatism of worst-case \\(\\max_{s,a}\\delta\\) bounds on concrete MDPs. (§3.4, Figs. 1–3, App. B, D–E, Table 2)",
+          "3. Theoretical boundaries | Results are proved for finite tabular MDPs and rely on \\(\\Pi\\) containing an open subset of \\(\\Pi^+\\), leaving continuous state-action spaces, POMDPs, and low-dimensional neural policy manifolds open; necessary and sufficient conditions on finite policy sets remain open (Open Question 1); and Definition 3 requires both models' gaps to exceed \\(\\varepsilon\\) simultaneously, distinct from one-sided planning regret. (§3.2.2, §5)"
+        ]
+      }
     }
   ]
 }
