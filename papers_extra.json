@@ -10101,6 +10101,76 @@
           "3. Compute cost & boundaries | Inference time scales linearly with \\(M\\) (24 s to 74 s on Wall); consensus only cancels checkpoint-specific residuals and cannot fix objective failures where latent distance misaligns with physical task cost; closed-loop evaluation covers 5 short-horizon simulated tasks with baseline success near ceiling (80%–93%), and the closed-loop benefit of \\(\\beta=1\\) over \\(\\beta=0\\) is tested only on PushT. (§4.2, §5.5, §6)"
         ]
       }
+    },
+    {
+      "id": "mbrl-through-hybrid-transitions",
+      "aliases": [
+        "Saltation-corrected SHAC"
+      ],
+      "categories": [
+        "k5-fidelity",
+        "k5-time"
+      ],
+      "contexts": [
+        "locomotion"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.17195",
+      "project": "https://mbrl-through-hybrid-transitions.netlify.app/",
+      "arxiv": "https://arxiv.org/abs/2612.17195",
+      "year": "2026",
+      "venue": "arXiv:2612.17195v1",
+      "zh": {
+        "title": "Model-Based Reinforcement Learning Through Hybrid Transitions",
+        "authors": "Noam Smilovich, Daniel Polani, Stas Tiomkin",
+        "institutions": "得克萨斯理工大学、赫特福德大学",
+        "status": "全文已精读",
+        "takeaway": "脚落地越晚，地面支撑力作用的时间越短，跃迁矩阵将由此产生的速度差纳入 SHAC 的策略梯度。",
+        "tags": [
+          "SHAC",
+          "Saltation Matrix",
+          "MuJoCo MJX",
+          "Differentiable Simulation",
+          "Unitree Go1",
+          "Unitree G1"
+        ],
+        "mainContent": "在 MuJoCo MJX 中，策略改变会让脚提前或推迟触地，常规自动微分却沿已选定的接触分支求导，遗漏触地时刻变化带来的一阶影响。作者保留前向仿真，只在反向传播经过新接触时插入正则化的跃迁矩阵。在向前奔跑的仿真任务中，修正后的 SHAC 提高了 Go1 的平均回报，G1 的收益主要来自训练失败次数减少。",
+        "innovations": [
+          "将已有的开环轨迹灵敏度修正推广到闭环策略。一次触地时刻的偏移会改变下一控制步的状态，策略据此改变动作，进而影响后续触地时刻。（§III-A，式 6–9）",
+          "针对擦地和持续支撑分别处理两种失效模式。脚几乎贴地滑动时，用一小段间隙变化内的平均接近速度限制修正幅度。支撑力短暂归零后，用离地间隙判断是否需要再次修正。（§III-B，图 4）"
+        ],
+        "implementation": [
+          "1. 检测触地｜以首次出现接触力的物理步识别新接触，用碰撞间隙估计步内触地时刻。G1 每只脚最多有四个接触角点，同一步内触地的角点按估计的过零顺序处理。严格同时触地超出单事件推导的假设。（§II-C、§III-C、§IV，表 II）",
+          "2. 计算修正｜MJX 软接触下位置和速度连续，接触力使加速度跳变。对足地间隙 \\(g\\) 自动求导，将间隙梯度与动力学之差做外积，再除以正则化的法向间隙变化率，得到 \\(\\Xi_\\epsilon=I+\\frac{(f^+-f^-)\\,\\partial_x g^-}{\\dot g^-_\\epsilon}\\)。将该矩阵插入触地前后两段的雅可比矩阵之间。（表 II，式 10–13）",
+          "3. 训练与消融｜同等仿真步数下，每组训练 20 次。Go1 平均回报从 6407 升至 7694。G1 训练失败从 5 次降至 0 次，标准 SHAC 其余 15 次的表现与修正版相近。去掉接触滞回的两组 G1 消融共 10 次训练全部失败。（§IV，表 III）",
+          "4. 证据边界｜实验衡量了 SHAC 的回报和训练可靠性。接触修正能否支持更长的反传窗口、降低策略更新对末端价值梯度的依赖，仍待验证。（式 1，§IV–V）"
+        ]
+      },
+      "en": {
+        "title": "Model-Based Reinforcement Learning Through Hybrid Transitions",
+        "authors": "Noam Smilovich, Daniel Polani, Stas Tiomkin",
+        "institutions": "Texas Tech University, University of Hertfordshire",
+        "status": "Full paper reviewed",
+        "takeaway": "A foot that lands later spends less time under ground support, and a saltation matrix carries the resulting velocity change into SHAC’s policy gradient.",
+        "tags": [
+          "SHAC",
+          "Saltation Matrix",
+          "MuJoCo MJX",
+          "Differentiable Simulation",
+          "Unitree Go1",
+          "Unitree G1"
+        ],
+        "mainContent": "A policy change can shift touchdown earlier or later in MuJoCo MJX. Standard automatic differentiation follows the selected contact branch and misses the first-order effect of this timing shift. The authors keep the forward simulation unchanged and insert a regularized saltation matrix at new contacts during backpropagation. In simulated forward running, corrected SHAC improved mean return on Go1, while the gain on G1 came mainly from fewer failed training runs.",
+        "innovations": [
+          "Extend an existing open-loop trajectory sensitivity correction to closed-loop policies. A shift in one touchdown changes the state at the next control step, so the policy changes its action and can shift subsequent touchdowns. (§III-A, Eqs. 6–9)",
+          "Handle grazing and sustained contact separately. Near a graze, the mean approach speed over a small change in gap limits the correction. When the contact force briefly vanishes during stance, a clearance threshold determines whether another correction is warranted. (§III-B, Fig. 4)"
+        ],
+        "implementation": [
+          "1. Touchdown detection | Detect a new contact at the first physics step with contact force and estimate the crossing time within that step from the collision gap. Each G1 foot has up to four contact corners. The method orders crossings within a step by estimated crossing time. Exactly simultaneous contacts fall outside the single-event derivation. (§II-C, §III-C, §IV, Table II)",
+          "2. Correction | In MJX soft contact, position and velocity remain continuous while acceleration jumps. Differentiate the gap \\(g\\) with automatic differentiation, take the outer product of the vector-field jump and gap gradient, and divide by the regularized normal gap rate. Insert \\(\\Xi_\\epsilon=I+\\frac{(f^+-f^-)\\,\\partial_x g^-}{\\dot g^-_\\epsilon}\\) between the pre- and post-touchdown Jacobians. (Table II, Eqs. 10–13)",
+          "3. Training and ablations | At equal simulation budgets over 20 seeds per method, Go1 mean return rose from 6407 to 7694. G1 training failures fell from 5 to 0, with the other 15 standard SHAC runs performing on par with corrected SHAC. All 10 G1 runs across the two ablations without contact hysteresis failed. (§IV, Table III)",
+          "4. Scope | The experiments measure SHAC return and training reliability. Whether the correction allows longer backpropagation windows and reduces reliance on the terminal value gradient remains open. (Eq. 1, §§IV–V)"
+        ]
+      }
     }
   ]
 }
