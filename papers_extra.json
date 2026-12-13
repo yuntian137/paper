@@ -10028,6 +10028,79 @@
           "3. Theoretical boundaries | Results are proved for finite tabular MDPs and rely on \\(\\Pi\\) containing an open subset of \\(\\Pi^+\\), leaving continuous state-action spaces, POMDPs, and low-dimensional neural policy manifolds open; necessary and sufficient conditions on finite policy sets remain open (Open Question 1); and Definition 3 requires both models' gaps to exceed \\(\\varepsilon\\) simultaneously, distinct from one-sided planning regret. (§3.2.2, §5)"
         ]
       }
+    },
+    {
+      "id": "das-decision-aligned-selection",
+      "aliases": [
+        "DAS",
+        "Decision-Aligned Selection",
+        "DRR"
+      ],
+      "categories": [
+        "k5-fidelity",
+        "k5-decision"
+      ],
+      "contexts": [
+        "vla-world-model",
+        "manipulation"
+      ],
+      "pdf": "https://arxiv.org/pdf/2611.28919",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2611.28919",
+      "year": "2026",
+      "venue": "arXiv:2611.28919",
+      "zh": {
+        "title": "When Do Better Visual World Models Make Better Plans? Decision-Aligned Selection for Latent Planning",
+        "authors": "Chan Aristella Lu, Arya Fayyazi, Junil Yeo, Jin Lu, Kyu Hyung Lee, Mehdi Kamal, Massoud Pedram",
+        "institutions": "University of Georgia; University of Southern California",
+        "status": "全文已精读",
+        "takeaway": "指出潜空间规划只依赖候选动作排序而非绝对预测误差，剥离出正仿射不变的决策相关残差（DRR）作为潜空间遗憾上界，并提出规划期多 checkpoint 标准化共识打分规则 DAS，通过抵消各模型特有残差改善 near-tie 动作选择。",
+        "tags": [
+          "Visual World Models",
+          "JEPA",
+          "Latent Planning",
+          "CEM",
+          "Decision-Relevant Residual",
+          "Ensemble Consensus"
+        ],
+        "mainContent": "针对 JEPA 类视觉世界模型（LeWM、DINO-WM）中潜空间预测误差下降却未必带来更好规划的鸿沟，论文通过在仿真器中执行冻结的固定候选池（fixed pools），隔离出真正能颠覆候选排序的决策相关残差（DRR）：在滤除所有不影响 \\(\\arg\\min\\) 排序的正仿射变换后，\\(c_j - c_{k^\\star} \\le 2\\,\\mathrm{DRR}\\)，且实测每状态共享常数偏移占起始模型代价误差方差的 35%–83%，导致 MSE 降幅未必降低 DRR（开发集 DRR 降幅预测测试选优收益的 Spearman \\(\\rho=+0.82\\)，显著高于平方误差的 \\(+0.61\\)）。基于该诊断，作者提出即插即用的规划期选择规则 DAS，对 \\(M=3\\) 个独立训练 checkpoint 的候选代价分别做 \\(z\\)-score 标准化后按均值共识加分歧惩罚打分，以抵消近优候选（near-tie）处的个体乐观残差。在 2 个模型家族、5 个仿真任务共 18 组配置上，DAS 在测试池中 12/18 胜过单 checkpoint（14/18 胜过 3 倍时长训练的单模型），并在 PushT（LeWM）闭环中以同等推理算力将成功率从 89.3%（单模型 3 倍采样）提升至 92.0%。",
+        "innovations": [
+          "提出固定候选池评估协议与决策相关残差（DRR）理论刻画：将规划遗憾拆分为选择误差与目标函数误差，证明共享潜空间偏移 \\(\\bar{r}\\) 全额计入预测 MSE 却几乎不改排序（Proposition 1），并给出正仿射不变残差 \\(\\mathrm{DRR} = \\inf_{a>0,b}\\max_k |a\\hat{c}_k + b - c_k|\\) 对潜空间遗憾的紧致上界 \\(c_j - c_{k^\\star} \\le 2\\,\\mathrm{DRR}\\) 与安全边际推论（Proposition 2, Corollary 1）。（§3.1–3.3, Fig. 2, Fig. 4）",
+          "提出免重训的规划期共识选择规则 DAS（Decision-Aligned Selection）：仅替换 CEM 规划器的打分步骤，对每个 checkpoint 的候选代价先做正仿射保序的 \\(z\\)-score 标准化 \\(s_m(k)\\)，再以 \\(\\arg\\min_k [\\frac{1}{M}\\sum_m s_m(k) + \\beta\\,\\mathrm{std}_m\\,s_m(k)]\\) 选优，在不修改训练流程的前提下削弱 near-tie 区域的优化器诅咒。（§4.1–4.2, Fig. 2）",
+          "系统量化模型间共享残差与共识收益的关系：在 18 组配置上证明独立残差占比强相关于共识收益（测试池 \\(\\rho=0.70\\)）；相比同配方多 seed（共享 72%–99% 的决策残差），跨不同训练配方（\\(B/O/P\\)）组合可将独立残差占比提升至 13%–32%，并在全部 6 组模型–任务配对上进一步提高选优收益（中位额外 +2.2 点）。（§5.5, Table 6）"
+        ],
+        "implementation": [
+          "1. 模型、任务与固定池设定｜覆盖 LeWorldModel（OGBench-Cube、Two-Room、Reacher、PushT）与 DINO-WM（PushT、Wall）共 6 个官方发布起点；每个起点以 3 个随机种子和 3 种等预算续训配方（1,500 步：\\(P\\) 为离线窗口常规续训，\\(O\\) 加入向起点模型的蒸馏，\\(B\\) 在 \\(O\\) 基础上混入规划器执行过的候选轨迹）组成 18 组配置。规划均沿用官方 CEM 设置（300 样本、30 精英、时域 \\(H=25\\)）；固定池冻结最终 CEM 群体并采样 \\(K=128\\) 条候选在仿真器内真实执行。（§3.1, §5.1）",
+          "2. DAS 集成与关键对照结果｜DAS 冻结 \\(M=3\\)、\\(\\beta=1\\)，在每轮 CEM 迭代中用 3 个 checkpoint 分别推演全部候选并按标准化共识加分歧惩罚排序。测试池上 12/18 胜过单模型（中位 +1.6 点；纯共识 \\(\\beta=0\\) 达 16/18、中位 +2.2 点），14/18 胜过 3 倍时长训练单模型（4,500 步过拟合，中位 -3.1 点）；闭环在 6/9 预注册 LeWM 对比中胜出（均值 +0.5 pp），PushT（LeWM, \\(P\\)）上达 92.0%，优于单模型（89.6%）、单模型 3 倍采样（89.3%）与权重平均（89.6%）。（§4.2, §5.3–5.5, Tables 3–5）",
+          "3. 成本与适用边界｜规划推理耗时随 \\(M\\) 线性增加（Wall 上从 24 s 增至 74 s）；共识只能消减跨 checkpoint 不共享的预测残差，无法修复潜空间距离与物理任务目标不对齐导致的目标误差；闭环实验仅在 5 个短时域仿真任务上开展，基线成功率已处于 80%–93% 高位，且 \\(\\beta=1\\) 相对 \\(\\beta=0\\) 的闭环优势仅在 PushT 上验证过。（§4.2, §5.5, §6）"
+        ]
+      },
+      "en": {
+        "title": "When Do Better Visual World Models Make Better Plans? Decision-Aligned Selection for Latent Planning",
+        "authors": "Chan Aristella Lu, Arya Fayyazi, Junil Yeo, Jin Lu, Kyu Hyung Lee, Mehdi Kamal, Massoud Pedram",
+        "institutions": "University of Georgia; University of Southern California",
+        "status": "Full paper reviewed",
+        "takeaway": "Shows that latent planning depends on candidate ranking rather than absolute prediction error, isolates the affine-invariant Decision-Relevant Residual (DRR) that bounds latent regret, and introduces DAS—a planning-time standardized consensus rule across checkpoints that cancels checkpoint-specific residuals in near-tie decisions.",
+        "tags": [
+          "Visual World Models",
+          "JEPA",
+          "Latent Planning",
+          "CEM",
+          "Decision-Relevant Residual",
+          "Ensemble Consensus"
+        ],
+        "mainContent": "To explain why lower latent prediction error in JEPA-style visual world models (LeWM, DINO-WM) often fails to yield better plans, this paper evaluates models on frozen fixed pools of simulator-executed candidates and isolates the Decision-Relevant Residual (DRR)—the part of cost error surviving the best positive affine fit. Because per-state shared constant offsets account for 35%–83% of starting-model cost-error variance, training can slash MSE without altering the \\(\\arg\\min\\), whereas DRR bounds latent regret (\\(c_j - c_{k^\\star} \\le 2\\,\\mathrm{DRR}\\)) and its dev-pool reduction predicts test selection gain far better than squared error (Spearman \\(\\rho=+0.82\\) vs. \\(+0.61\\)). Building on this diagnosis, the authors propose Decision-Aligned Selection (DAS), a plug-in planning-time rule that standardizes each checkpoint's candidate costs via \\(z\\)-scores and selects by mean consensus plus a disagreement penalty across \\(M=3\\) checkpoints to dampen optimistic residuals among near-ties. Across 18 model–task–recipe configurations spanning two model families and five simulated tasks, DAS beats single checkpoints in 12/18 test-pool configs (14/18 over a single model trained 3x longer) and raises PushT (LeWM) closed-loop success from 89.3% (single checkpoint with 3x samples) to 92.0%.",
+        "innovations": [
+          "Fixed-pool evaluation protocol and Decision-Relevant Residual (DRR) analysis: decomposes planning regret into selection vs. objective components, shows shared latent shift \\(\\bar{r}\\) enters MSE in full while barely affecting rankings (Proposition 1), and derives the affine-invariant residual \\(\\mathrm{DRR} = \\inf_{a>0,b}\\max_k |a\\hat{c}_k + b - c_k|\\) bounding latent regret \\(c_j - c_{k^\\star} \\le 2\\,\\mathrm{DRR}\\) with a margin corollary (Proposition 2, Corollary 1). (§3.1–3.3, Figs. 2 & 4)",
+          "Training-free planning-time rule DAS (Decision-Aligned Selection): replaces only the CEM scoring step by applying order-preserving per-checkpoint \\(z\\)-score standardization \\(s_m(k)\\) and selecting \\(\\arg\\min_k [\\frac{1}{M}\\sum_m s_m(k) + \\beta\\,\\mathrm{std}_m\\,s_m(k)]\\), mitigating the optimizer's curse among near-tied candidates without changing training. (§4.1–4.2, Fig. 2)",
+          "Quantification of shared vs. independent decision residuals: shows independent residual share tracks consensus gain across all 18 configs (test \\(\\rho=0.70\\)); while same-recipe seeds share 72%–99% of their DRR, cross-recipe consensus (combining recipes \\(B/O/P\\)) raises independent share to 13%–32% and improves gain in all 6 model–task pairs (median +2.2 extra points). (§5.5, Table 6)"
+        ],
+        "implementation": [
+          "1. Models, tasks & fixed pools | Evaluates released LeWorldModel (OGBench-Cube, Two-Room, Reacher, PushT) and DINO-WM (PushT, Wall) checkpoints; each of the 6 releases is continued for 1,500 updates across 3 seeds and 3 equal-budget recipes (\\(P\\): plain dataset windows; \\(O\\): real-future regression + distillation toward the starting model; \\(B\\): \\(O\\) mixed with planner-executed candidates), forming 18 configs. Official CEM settings are kept (300 samples, 30 elites, horizon \\(H=25\\)), and fixed pools execute \\(K=128\\) frozen final CEM candidates in simulation. (§3.1, §5.1)",
+          "2. DAS integration & key baselines | Freezes \\(M=3\\), \\(\\beta=1\\) on dev pools and applies standardized consensus scoring at each CEM iteration. On test pools, DAS beats single checkpoints in 12/18 configs (median +1.6 gap points; consensus-only \\(\\beta=0\\) reaches 16/18, median +2.2) and beats 3x longer single-model training (4,500 updates, median -3.1) in 14/18; in closed loop it beats single checkpoints in 6/9 pre-registered LeWM comparisons (mean +0.5 pp) and lifts PushT (LeWM, \\(P\\)) to 92.0% vs. 89.6% single, 89.3% single with 3x samples, and 89.6% weight averaging. (§4.2, §5.3–5.5, Tables 3–5)",
+          "3. Compute cost & boundaries | Inference time scales linearly with \\(M\\) (24 s to 74 s on Wall); consensus only cancels checkpoint-specific residuals and cannot fix objective failures where latent distance misaligns with physical task cost; closed-loop evaluation covers 5 short-horizon simulated tasks with baseline success near ceiling (80%–93%), and the closed-loop benefit of \\(\\beta=1\\) over \\(\\beta=0\\) is tested only on PushT. (§4.2, §5.5, §6)"
+        ]
+      }
     }
   ]
 }
