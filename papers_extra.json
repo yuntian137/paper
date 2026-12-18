@@ -10171,6 +10171,78 @@
           "4. Scope | The experiments measure SHAC return and training reliability. Whether the correction allows longer backpropagation windows and reduces reliance on the terminal value gradient remains open. (Eq. 1, §§IV–V)"
         ]
       }
+    },
+    {
+      "id": "contact-guided-exploration-non-prehensile-locomanipulation",
+      "categories": [
+        "k2-contact"
+      ],
+      "contexts": [
+        "loco-manipulation",
+        "manipulation",
+        "sim2real"
+      ],
+      "pdf": "https://arxiv.org/pdf/2608.28140",
+      "project": "https://tolomeis.github.io/contact-guided-exp/",
+      "arxiv": "https://arxiv.org/abs/2608.28140",
+      "year": "2026",
+      "venue": "arXiv:2608.28140",
+      "zh": {
+        "title": "Contact-Guided Exploration for Non-Prehensile Locomanipulation with Multi-Critic RL",
+        "authors": "Simone Tolomei, Mayank Mittal, Franco Angelini, Manolo Garabini, Paolo Salaris, Marco Hutter",
+        "institutions": "Università di Pisa; ETH Zürich; NVIDIA",
+        "status": "全文已精读",
+        "takeaway": "训练前借通用抓取算法从非凸家具网格提取约 25 个特权接触候选点，训练中用三头 Multi-Critic 配合线性权重退火将探索找接触平稳交棒给低翻倒全身搬运，部署时抛弃网格与选点器、仅靠本体感知与动捕物体位姿实现零样本非抓取移动操作。",
+        "tags": [
+          "Non-Prehensile Manipulation",
+          "Locomanipulation",
+          "Multi-Critic RL",
+          "Contact-Guided Exploration",
+          "PPO",
+          "ALMA",
+          "Sim-to-Real"
+        ],
+        "mainContent": "针对非抓取移动操作中接触奖励稀疏、细长镂空家具难以均匀采点、以及单头标量奖励退火引发价值估计失稳的问题，本文提出面向 Multi-Critic PPO 的接触引导探索框架。训练前用现成抓取算法从物体网格生成候选接触点作为特权探索目标，训练中由三头 Critic 分别估计任务、探索与正则回报，并在 5k–10k 次更新间线性衰减探索权重、抬高正则权重，使策略从主动触碰平稳过渡到稳妥搬运。仿真推箱与运椅均优于标量 PPO、PPO+WS 与固定权重 Multi-Critic（运椅成功率 94.1%、五随机种子标准差 0.98%），洗碗机仿真涌现从拉把手到推门板的接触切换，ALMA 四足机械臂真机在 4 款未见宜家家具上取得 69.0%（40/58）零样本成功率并可搬运 6.5 kg 超额载荷。",
+        "innovations": [
+          "特权接触先验驱动非凸探索：借用通用抓取算法（Grasp It Like a Pro 2.0）从家具网格筛出 25 个候选交互点，每回合采样 1 个目标点 \\(\\mathbf{p}_{\\text{target}}\\) 构造稠密探索奖励 \\(r_{\\text{exp}}\\) 且仅输入 Critic，部署时无需物体网格与抓取算法。（§III.A、§III.C.2，Fig. 2–3）",
+          "三头 Multi-Critic 与优势混合退火：将回报拆为任务（\\(r_{\\text{task}}\\)）、探索（\\(r_{\\text{exp}}\\)）和正则（\\(r_{\\text{reg}}\\)）三路独立价值头 \\(\\{V_{\\phi_h}\\}_{h=1}^3\\)，保持各头拟合目标平稳，仅对合成优势 \\(A_t=\\sum_{h=1}^3 w_h A_t^h\\) 与价值损失 \\(L^{VF}(\\phi)=\\sum_{h=1}^3 w_h|V_{\\phi_h}(s_t)-R_t^h|^2\\) 施加三段线性权重日程（\\(w_{\\text{task}}=0.75\\) 恒定，5k–10k 步间 \\(w_{\\text{exp}}:0.1\\to 0.01\\)、\\(w_{\\text{reg}}:0.15\\to 0.24\\)），兼顾接触发现、低翻倒率与跨种子稳定性。（§III.B、§III.C.5，Table I，Fig. 2、5）",
+          "分层全身协调与涌现接触序列：高层 LSTM 策略输出 6D 臂关节目标 \\(q_a^*\\) 与 4D 基座指令 \\((v_x^*,v_y^*,\\omega_z^*,h^*)\\) 驱动冻结四足行走策略；策略主动将基座压低约 15 cm 避开肩关节限位，在洗碗机开门仿真中涌现把手到门板的接触切换并将臂关节逼近 10% 限位区的时间占比降低 59%。（§III、§IV.C–D，Fig. 2、9）"
+        ],
+        "implementation": [
+          "1. 仿真资产与接触采样｜基于 Isaac Lab（4096 并行环境，仿真 \\(dt=0.005\\,\\mathrm{s}\\)，控制 \\(dt=0.02\\,\\mathrm{s}\\)）与修改版 RSL-RL 训练。运椅任务混合 15 把 IKEA 椅子与 100 把程序化随机尺寸椅子并随机化物体质量（2.0–4.0 kg）、摩擦（0.2–1.5）与基座质量（\\(\\pm 5.0\\,\\mathrm{kg}\\)）；椅子与洗碗机用抓取算法生成 25 个候选接触点，推箱任务在可见表面均匀采点；每回合在物体周围半径 2 m 圆盘内采样 2D 目标位置。（§III.A、§III.C，Table I）",
+          "2. 非对称观测与训练/部署分工｜Actor（LSTM-256 + MLP [256, 128, 64]）仅观测基座系下的本体状态（关节状态、重力投影、基座速度）和物体位置、姿态及目标误差；Multi-Critic 共享 LSTM 与前段 MLP 并在末层分出三头，额外接收物体线/角速度与当前目标接触点 \\(\\mathbf{p}_{\\text{target}}\\)。退火仅在仿真训练期生效，部署时丢弃全部 Critic 头、运行冻结的单个 Actor。（§III.C）",
+          "3. 仿真消融与真机验证｜5 种子运椅消融中，无探索奖励成功率为 0%，PPO 与 PPO+WS 的 Missed Contact 分别为 9.1% 与 4.0%，本文方法达 94.1% 成功率、4.4% 翻倒率与 0.98% 跨种子标准差（固定权重 Multi-Critic 为 4.2%，PPO 为 9.7%）。ALMA（ANYmal + 6-DoF 钩状末端臂）真机使用机载本体感知与外部动捕跟踪物体位姿，在 4 款未见宜家家具上零样本成功率 69.0%（ADDE 27/37，SANDSBERG 8/14，VIHALS 折叠椅 3/3，LOVBACKEN 无靠背三腿桌 2/4），并完成 6.5 kg 超额配重搬运、动态目标追踪与人手推扰后自主重勾。（§IV.A、§IV.C，Table II，Fig. 5–8）",
+          "4. 边界与局限｜真机成功率下降（94.1%→69.0%）主因侧向逼近时急促偏航指令引发机载状态估计与里程计误差并导致翻倒；部署依赖外部动捕，运椅任务未直接做抓取采点对均匀采点的受控消融，权重退火采用在运椅上手动调定的固定步数线性日程。（§III.C.5、§IV.C.1、§V）"
+        ]
+      },
+      "en": {
+        "title": "Contact-Guided Exploration for Non-Prehensile Locomanipulation with Multi-Critic RL",
+        "authors": "Simone Tolomei, Mayank Mittal, Franco Angelini, Manolo Garabini, Paolo Salaris, Marco Hutter",
+        "institutions": "Università di Pisa; ETH Zürich; NVIDIA",
+        "status": "Full paper reviewed",
+        "takeaway": "Extracts ~25 privileged contact candidates offline from non-convex furniture meshes via a grasping algorithm and anneals a three-head Multi-Critic advantage schedule from contact-seeking to low-tipover transport, deploying a mesh- and selector-free policy using only proprioception and motion-captured object poses.",
+        "tags": [
+          "Non-Prehensile Manipulation",
+          "Locomanipulation",
+          "Multi-Critic RL",
+          "Contact-Guided Exploration",
+          "PPO",
+          "ALMA",
+          "Sim-to-Real"
+        ],
+        "mainContent": "Non-prehensile locomanipulation faces sparse contact rewards, ineffective uniform surface sampling on thin non-convex furniture, and value instability when annealing scalar reward weights in a single critic. The authors propose a contact-guided exploration framework in Multi-Critic PPO: an off-the-shelf grasping algorithm generates candidate contact points from object meshes as privileged exploration targets during training, while three critic heads independently estimate task, exploration, and regularization returns with a linear weight schedule over 5k–10k updates that decays exploration and raises regularization. Across simulated box pushing and chair transportation, the method outperforms scalar PPO, PPO+WS, and fixed-weight Multi-Critic (94.1% chair success with 0.98% std across 5 seeds), exhibits emergent handle-to-panel contact switching on dishwasher opening, and transfers zero-shot on the ALMA quadrupedal manipulator with 69.0% (40/58) success across four unseen IKEA objects and payloads up to 6.5 kg.",
+        "innovations": [
+          "Privileged object-centric contact priors for non-convex shapes: adapts a general-purpose grasping algorithm (Grasp It Like a Pro 2.0) to extract 25 candidate contact points per furniture mesh, sampling one \\(\\mathbf{p}_{\\text{target}}\\) per episode for a dense exploration reward \\(r_{\\text{exp}}\\) visible only to the critic so deployment requires neither meshes nor grasp generation. (§III.A, §III.C.2, Figs. 2–3)",
+          "Three-head Multi-Critic with scheduled advantage mixing: separates task (\\(r_{\\text{task}}\\)), exploration (\\(r_{\\text{exp}}\\)), and regularization (\\(r_{\\text{reg}}\\)) into independent value heads \\(\\{V_{\\phi_h}\\}_{h=1}^3\\) with stationary targets while applying a piecewise-linear weight schedule to composite advantage \\(A_t=\\sum_{h=1}^3 w_h A_t^h\\) and value loss \\(L^{VF}(\\phi)=\\sum_{h=1}^3 w_h|V_{\\phi_h}(s_t)-R_t^h|^2\\) (fixed \\(w_{\\text{task}}=0.75\\), linear ramp over 5k–10k updates with \\(w_{\\text{exp}}:0.1\\to 0.01\\) and \\(w_{\\text{reg}}:0.15\\to 0.24\\)), combining reliable contact discovery with low tipover and low seed variance. (§III.B, §III.C.5, Table I, Figs. 2, 5)",
+          "Hierarchical whole-body coordination and emergent contact sequencing: a high-level LSTM policy outputs 6D arm joint targets \\(q_a^*\\) and 4D base commands \\((v_x^*,v_y^*,\\omega_z^*,h^*)\\) tracked by a frozen locomotion policy; it learns to lower base height by ~15 cm to avoid shoulder limits and autonomously switches from pulling the handle to pushing the door panel in dishwasher opening, reducing timesteps within 10% of arm joint limits by 59%. (§III, §IV.C–D, Figs. 2, 9)"
+        ],
+        "implementation": [
+          "1. Simulation assets & contact sampling | Trained in Isaac Lab (4096 parallel environments, sim \\(dt=0.005\\,\\mathrm{s}\\), control \\(dt=0.02\\,\\mathrm{s}\\)) using a modified RSL-RL Multi-Critic PPO setup. Chair transportation mixes 15 IKEA chairs and 100 procedurally randomized chairs with randomized object mass (2.0–4.0 kg), friction (0.2–1.5), and base mass (\\(\\pm 5.0\\,\\mathrm{kg}\\)); chairs and dishwasher sample 25 candidates via the grasping algorithm while box pushing samples visible faces uniformly; 2D goal positions are sampled within a 2 m disk around the object. (§III.A, §III.C, Table I)",
+          "2. Asymmetric observations & training/deployment split | The actor (LSTM-256 + MLP [256, 128, 64]) observes only base-frame proprioception (joint states, projected gravity, base velocity) and object pose plus goal error; the shared-backbone three-head critic additionally receives object linear/angular velocities and \\(\\mathbf{p}_{\\text{target}}\\). Weight annealing operates exclusively during simulation training, and deployment runs a single frozen actor with all critic heads discarded. (§III.C)",
+          "3. Simulation ablations & hardware transfer | Across 5 seeds on chair transportation, removing exploration yields 0% success, PPO and PPO+WS suffer 9.1% and 4.0% Missed Contact, and Multi-Critic PPO + WS achieves 94.1% success, 4.4% tipover, and 0.98% cross-seed std (vs. 4.2% for fixed Multi-Critic PPO and 9.7% for PPO). On the ALMA quadruped-arm platform (hook end-effector) with onboard proprioception and external motion capture for object pose, zero-shot success across 4 unseen IKEA objects is 69.0% (ADDE 27/37, SANDSBERG 8/14, VIHALS folding chair 3/3, LOVBACKEN backrest-free 3-legged table 2/4), alongside 6.5 kg payload transport, dynamic goal tracking, and reactive re-hooking after human pushes. (§IV.A, §IV.C, Table II, Figs. 5–8)",
+          "4. Scope & limitations | Hardware drop from 94.1% to 69.0% stems mainly from abrupt yaw commands during lateral approaches degrading onboard state estimation and odometry and causing tipovers; deployment relies on external motion capture, chair transportation lacks a direct ablation comparing grasp-based vs. uniform sampling, and the linear schedule uses fixed hand-tuned step milestones. (§III.C.5, §IV.C.1, §V)"
+        ]
+      }
     }
   ]
 }
