@@ -10243,6 +10243,82 @@
           "4. Scope & limitations | Hardware drop from 94.1% to 69.0% stems mainly from abrupt yaw commands during lateral approaches degrading onboard state estimation and odometry and causing tipovers; deployment relies on external motion capture, chair transportation lacks a direct ablation comparing grasp-based vs. uniform sampling, and the linear schedule uses fixed hand-tuned step milestones. (§III.C.5, §IV.C.1, §V)"
         ]
       }
+    },
+    {
+      "id": "seebfm",
+      "aliases": [
+        "SeeBFM"
+      ],
+      "categories": [
+        "k1-reward",
+        "k3-perception",
+        "k3-distillation"
+      ],
+      "contexts": [
+        "locomotion",
+        "parkour-terrain"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.20633",
+      "project": "https://capfab.github.io/seebfm-media/",
+      "arxiv": "https://arxiv.org/abs/2612.20633",
+      "year": "2026",
+      "venue": "arXiv:2612.20633",
+      "zh": {
+        "title": "SeeBFM: Behavior Foundation Model That Sees",
+        "authors": "Thanh Ly, Truong-Duy Dang, Hung Nguyen, Duy M. H. Nguyen, Vien Anh Ngo, An T. Le",
+        "institutions": "CAIR, VinUni; UC San Diego; DFKI; University of Stuttgart; IMPRS-IS; IAS, TU Darmstadt",
+        "status": "全文已精读",
+        "takeaway": "通过将局部高度扫描仅注入策略、前向网络与判别器/评论家而保持后向编码器纯本体，配合避开输入归一化的零初始化残差微调 BFM-Zero 与推理期去中心化读出，实现复用同一平地任务提示跨楼梯与箱子行走，并进一步冻结教师策略蒸馏双深度相机高度估计器。",
+        "tags": [
+          "SeeBFM",
+          "Behavior Foundation Model",
+          "Forward-Backward Representation",
+          "BFM-Zero",
+          "Terrain Perception",
+          "Depth Distillation",
+          "Unitree G1"
+        ],
+        "mainContent": "针对纯本体行为基础模型（BFM-Zero）面对楼梯等起伏地形因盲视而绊倒的问题，SeeBFM 研究如何赋予预训练平地 BFM 地形视觉并保住原有任务提示空间。方法将骨盆高度改为相对脚下局部地面高度，把局部高度扫描 \\(\\sigma\\) 以零初始化隐层残差仅注入策略 \\(\\pi_z\\)、前向网络 \\(F\\)、判别器 \\(D\\) 与评论家，而让后向编码器 \\(B(s)\\) 严格保持纯身体状态输入；在 375.4 h（含 77.7 h 地形配对）G1 动作上联合微调后，通过减去参考池均值 \\(\\bar{B}\\) 的去中心化读出修正微调漂移，并冻结教师策略单独训练双深度相机循环高度估计器。在 Isaac Lab 模拟 Unitree G1 的 6 项含扰动奖励评测中，SeeBFM 直接复用 BFM-Zero 旧提示即取得 48.1% 上楼梯通过率（BFM-Zero 为 0%），使用更新去中心化提示升至 54.4%（摔倒率 11.5%），但全部评测仅在仿真完成，且无推力扰动下低速与倒走容易在边缘保守停滞。",
+        "innovations": [
+          "任务与地形的不对称 FB 增量微调：保持 \\(B(y)\\) 纯本体（配相对地面骨盆高度），仅向 \\(\\pi_z\\)、\\(F\\)、\\(D\\) 与评论家输入局部高度扫描 \\(\\sigma\\)，并在预训练首模块 \\(\\phi\\) 输出后以零初始化残差 \\(h=\\phi(x)+We(\\sigma)+b\\)（初值 \\(W=b=0\\)）绕开输入归一化，无损继承 BFM-Zero 权重并实现旧平地 prompt 直接跨地形复用。（§III-A–B，式 2–4，表 I）",
+          "推理期去中心化提示读出修正均值漂移：针对联合微调后 FB 正交正则 \\(\\|C-I\\|_F^2\\) 不约束一阶均值 \\(\\bar{B}\\)、跨回放池推理时公共漂移项 \\(\\bar{r}_w\\bar{B}\\) 压缩任务方向区分度（0.7 m/s 前走提示与 \\(\\bar{B}\\) 余弦达 0.86、侧走两颗种子跌至 0.051/0.153 m/s）的问题，在超球面投影前减去 \\(\\bar{B}\\)（式 5、11），将 6 任务爬楼与箱子平均通过率由 34.1% 提至 47.7%。（§III-C，附录 B-B，图 7，表 III）",
+          "冻结教师策略的双深度相机扫描蒸馏与诚实边界诊断：部署仅需策略侧扫描，故冻结教师策略单独训练双深度相机循环估计器 \\(\\hat{\\sigma}=f(d,o)\\)（Huber 高度损失加穿过冻结策略的动作一致性损失）；视野对照实验表明学生摔倒增多主因是前向相机脚后盲区而非高度回归误差，同时揭示边缘急停与外力推搡虚高通过率现象，建议并列报告通过率、摔倒率与目标方向速度。（§III-D，§V-C–E，§VI，图 5、10，表 II、IV）"
+        ],
+        "implementation": [
+          "1. 数据与联合微调｜从 BFM-Zero 开源检查点出发，在 375.4 h G1 动作库（含 77.7 h 配对楼梯/箱子/斜坡地形动作，采样初始给地形 40% 权重并按追踪误差自适应提升）上以 1024 并行环境训练 28.8M 步（单卡 H100 约 13 h，50 Hz 控制 / 200 Hz 物理）。教师读取与躯干朝向对齐的粗/细双网格 598 条无噪高度射线，各网络拥有独立 CNN 编码器与零初始化投影，全参数联合微调。（§III-B，§IV-A，附录 A-A/B/E）",
+          "2. 深度学生两阶段蒸馏｜冻结教师策略，在 20.5M 教师帧上用头部 D435i 与下躯干 ZED X Mini 渲染带噪声、延迟、丢帧与标定误差的深度图（依赖仿真器精确机身掩码抠除自遮挡），经 CNN 与 512 维 GRU 预测高度图；先以可见性加权 Huber 损失训练 6 轮，再叠加穿过冻结策略的动作 MSE 损失 \\(\\mathcal{L}_a=\\|\\mu(o,\\tilde{\\sigma},z)-a^*\\|_2^2\\) 训练 3 轮。（§III-D，附录 A-F，图 6）",
+          "3. 核心对照与未见地形｜含扰动 6 奖励汇总下，SeeBFM 上楼/箱子/下楼通过率为 54.4%/41.0%/68.0%（摔倒 11.5%/34.3%/4.9%），测试换平地假扫描降至 4.0%/8.1%/22.5%，无扫描同数据微调为 0.0%/0.3%/4.1%；0.7 m/s 快走第一级台阶脚踝离地间隙从 BFM-Zero 的 -1.0 cm 升至 +8.8 cm，未训过的 0.28–0.50 m 沟壑教师通过率达 71.5%。（§I，§V-A–B，附录 C-F，图 3、13，表 I）",
+          "4. 边界与未解问题｜全部实验在 Isaac Lab 仿真完成，真机部署尚需双相机标定与可靠自遮挡分割；无扰动下 0.3 m/s 慢走有 80/109 爬楼中途停下、倒走几乎全停（补入 30.2 h IK 重定向倒走/侧走地形示范仅改善下楼倒走速度、侧走反降）；去中心化提升通过率但抬高平地速度绝对误差（0.275 升至 0.361 m/s）且对静态目标姿态无增益。（§V-C/F，§VI，附录 D-C/D，表 III–V）"
+        ]
+      },
+      "en": {
+        "title": "SeeBFM: Behavior Foundation Model That Sees",
+        "authors": "Thanh Ly, Truong-Duy Dang, Hung Nguyen, Duy M. H. Nguyen, Vien Anh Ngo, An T. Le",
+        "institutions": "CAIR, VinUni; UC San Diego; DFKI; University of Stuttgart; IMPRS-IS; IAS, TU Darmstadt",
+        "status": "Full paper read",
+        "takeaway": "Injects local terrain height scans only into the actor, forward network, discriminator, and critics while keeping the backward task encoder body-only via zero-initialized residual fine-tuning of BFM-Zero plus centered prompt readout, enabling flat-ground prompts to traverse stairs and boxes and distilling a dual-depth scan estimator with a frozen actor.",
+        "tags": [
+          "SeeBFM",
+          "Behavior Foundation Model",
+          "Forward-Backward Representation",
+          "BFM-Zero",
+          "Terrain Perception",
+          "Depth Distillation",
+          "Unitree G1"
+        ],
+        "mainContent": "To equip flat-ground proprioceptive behavior foundation models (BFM-Zero) with terrain awareness without breaking their existing prompt space, SeeBFM fine-tunes BFM-Zero on motions paired with terrain. It expresses pelvis height relative to local ground, injects local height scans \\(\\sigma\\) via zero-initialized post-normalization residual projections into the actor \\(\\pi_z\\), forward network \\(F\\), discriminator \\(D\\), and critics while keeping the backward encoder \\(B(s)\\) body-only, applies mean-centered prompt readout to counter fine-tuning embedding drift, and distills a recurrent dual-depth scan estimator with the teacher actor frozen. On a simulated Unitree G1 in Isaac Lab across six reward prompts with perturbations, SeeBFM achieves 48.1% stair ascents reusing BFM-Zero's original prompts (vs. 0% for BFM-Zero) and 54.4% (11.5% falls) with updated centered prompts, though all tests remain in simulation and slow/backward walks frequently stop short at edges without pushes.",
+        "innovations": [
+          "Asymmetric terrain-aware FB fine-tuning: keeps \\(B(y)\\) body-only (with ground-relative pelvis height) while feeding local height scans \\(\\sigma\\) to \\(\\pi_z\\), \\(F\\), \\(D\\), and critics through zero-initialized residuals \\(h=\\phi(x)+We(\\sigma)+b\\) (\\(W=b=0\\) initially) after the first pretrained block to preserve input normalization and allow flat-ground prompts to transfer directly to stairs and boxes. (§III-A–B, Eqs. 2–4, Table I)",
+          "Centered prompt readout for mean-embedding drift: because FB-CPR orthonormality \\(\\|C-I\\|_F^2\\) does not constrain the first-order mean \\(\\bar{B}\\), cross-buffer prompt inference suffers a shared drift term \\(\\bar{r}_w\\bar{B}\\) (0.86 cosine similarity to \\(\\bar{B}\\) on forward walking and sideways speeds collapsing to 0.051/0.153 m/s on two seeds); subtracting \\(\\bar{B}\\) before hypersphere projection raises 6-task ascent/box crossings from 34.1% to 47.7%. (§III-C, Appendix B-B, Fig. 7, Table III)",
+          "Frozen-actor depth scan distillation and empirical failure diagnostics: freezes the teacher actor and trains a dual-camera recurrent estimator \\(\\hat{\\sigma}=f(d,o)\\) with visibility-weighted Huber loss plus an action-consistency loss through the frozen actor; visibility controls show student falls stem mainly from rear camera blind spots rather than height regression error, and edge-stopping vs. push-assisted crossing analyses motivate reporting crossings, falls, and directional speed jointly. (§III-D, §V-C–E, §VI, Figs. 5, 10, Tables II, IV)"
+        ],
+        "implementation": [
+          "1. Data & continued fine-tuning | Resumes BFM-Zero weights on 375.4 h of Unitree G1 motions (including 77.7 h paired with stairs, boxes, and uneven terrain; 40% initial terrain weight raised adaptively by tracking error) across 1,024 Isaac Lab environments for 28.8M steps (~13 h on one H100; 50 Hz control / 200 Hz sim). The teacher reads 598 noiseless torso-aligned coarse/fine height rays via separate CNN encoders and zero-initialized projections while updating all weights jointly. (§III-B, §IV-A, Appendix A-A/B/E)",
+          "2. Two-stage depth student distillation | Freezes the teacher actor and collects 20.5M frames with simulated head D435i and lower-torso ZED X Mini depth images (with noise, latency, dropped frames, calibration error, and exact simulator body masks). A CNN + 512-unit GRU predicts height scans for 6 epochs under visibility-weighted Huber loss and 3 more epochs adding action MSE \\(\\mathcal{L}_a=\\|\\mu(o,\\tilde{\\sigma},z)-a^*\\|_2^2\\) through the frozen actor. (§III-D, Appendix A-F, Fig. 6)",
+          "3. Controls & unseen terrain | Across six rewards with perturbations, SeeBFM reaches 54.4%/41.0%/68.0% crossings (11.5%/34.3%/4.9% falls) on ascents/boxes/descents, dropping to 4.0%/8.1%/22.5% with a level test scan and 0.0%/0.3%/4.1% when trained without scans; first-riser ankle clearance at 0.7 m/s rises from -1.0 cm (BFM-Zero) to +8.8 cm, and the teacher crosses 71.5% of unseen 0.28–0.50 m trenches. (§I, §V-A–B, Appendix C-F, Figs. 3, 13, Table I)",
+          "4. Boundaries & open issues | All evaluations are simulation-only, and real deployment requires dual-camera calibration and reliable self-occlusion body masking; without perturbations, slow 0.3 m/s forward walking stops short in 80/109 ascents and backward walking stops almost completely (adding 30.2 h of IK-retargeted backward/sideways terrain clips only helps backward descents); centering improves traversal but raises flat-ground speed error (0.275 to 0.361 m/s) and does not improve goal-pose accuracy. (§V-C/F, §VI, Appendix D-C/D, Tables III–V)"
+        ]
+      }
     }
   ]
 }
