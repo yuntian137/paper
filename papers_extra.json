@@ -10319,6 +10319,73 @@
           "4. Boundaries & open issues | All evaluations are simulation-only, and real deployment requires dual-camera calibration and reliable self-occlusion body masking; without perturbations, slow 0.3 m/s forward walking stops short in 80/109 ascents and backward walking stops almost completely (adding 30.2 h of IK-retargeted backward/sideways terrain clips only helps backward descents); centering improves traversal but raises flat-ground speed error (0.275 to 0.361 m/s) and does not improve goal-pose accuracy. (§V-C/F, §VI, Appendix D-C/D, Tables III–V)"
         ]
       }
+    },
+    {
+      "id": "ma-bptt",
+      "aliases": [
+        "MA-BPTT"
+      ],
+      "categories": [
+        "k5-decision",
+        "k2-contact"
+      ],
+      "contexts": [
+        "locomotion",
+        "vla-world-model"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.29267v1",
+      "project": "https://mabptt.github.io/",
+      "arxiv": "https://arxiv.org/abs/2612.29267",
+      "year": "2026",
+      "venue": "arXiv:2612.29267",
+      "zh": {
+        "title": "MA-BPTT: Scaling Multi-Agent Reinforcement Learning with Differentiable World Models",
+        "authors": "Chuye Hong, Qiayuan Liao, Koushil Sreenath",
+        "institutions": "University of California, Berkeley",
+        "tags": [
+          "MA-BPTT",
+          "Multi-Agent RL",
+          "Differentiable World Models",
+          "Credit Assignment",
+          "Unitree G1"
+        ],
+        "status": "部分已读（方法、主要实验与接触建模附录）",
+        "takeaway": "机器人侧身让路能让队友更快通过窄门，队友因此获得的回报可以沿着预测的交互过程传回让路动作。",
+        "mainContent": "团队共享一个奖励时，队友的探索噪声会干扰单个动作的贡献估计。MA-BPTT 复用单体动力学模型，联合预测整队的运动，再沿时间和智能体之间的交互反向传播团队回报。作者在仿真中验证了 2000 人编队、双向过窄门和美式橄榄球防守，其中编队训练不涉及机器人之间的身体接触。",
+        "innovations": [
+          "每步根据预测的团队状态重算策略观测、底层控制器输入和接触几何，使一个动作可以通过队友后续的感知、反应和受力影响团队回报（图 2、式 4）。",
+          "窄门实验保持前向计算不变，仅切断跨智能体梯度。训练 4 小时后，45 秒内全员通过的测试场景从 48/51 降至 0/51，放宽至 60 秒后仍有 46/51 通过（表 I）。"
+        ],
+        "implementation": [
+          "在仿真轨迹上用 32 步窗口拟合 G1 的 14 个刚体状态增量。窄门任务冻结基础模型和底层控制器，另加初始输出为零的接触残差分支（附录 A、G）。",
+          "在自身坐标系内编码近邻刚体和墙面点的相对位置、速度与类型。逐点 MLP 经最大池化和均值池化后，为状态增量提供修正（式 8）。",
+          "先用四种手写规则采集接触轨迹，再用当前策略的 MuJoCo 数据持续更新接触分支。每个 8 帧窗口内整队自回归展开，用预测的邻居身体重建点云。策略更新时固定模型参数，通过想象轨迹优化团队回报（算法 1）。"
+        ]
+      },
+      "en": {
+        "title": "MA-BPTT: Scaling Multi-Agent Reinforcement Learning with Differentiable World Models",
+        "authors": "Chuye Hong, Qiayuan Liao, Koushil Sreenath",
+        "institutions": "University of California, Berkeley",
+        "tags": [
+          "MA-BPTT",
+          "Multi-Agent RL",
+          "Differentiable World Models",
+          "Credit Assignment",
+          "Unitree G1"
+        ],
+        "status": "Partially read (method, main experiments and contact modeling appendices)",
+        "takeaway": "When stepping aside helps a teammate pass through a doorway sooner, the resulting return can backpropagate through the predicted interaction to the action that made room.",
+        "mainContent": "With a shared reward, teammates’ exploration adds noise to estimates of an individual action’s contribution. MA-BPTT reuses a single-agent dynamics model to predict the team jointly and backpropagates team return through time and across agents. Simulations cover a 2,000-agent formation trained without inter-agent contact, bidirectional traffic through a doorway and American football defense.",
+        "innovations": [
+          "Recomputing observations, controller inputs and contact geometry from predicted team states lets an action affect return through what teammates perceive, how they respond and how they are pushed (Fig. 2, Eq. 4).",
+          "Cutting cross-agent gradients while preserving forward values reduced the number of doorway scenes completed within 45 seconds from 48/51 to 0/51 after four hours of training. With a 60-second deadline, the cut variant still completed 46/51 (Table I)."
+        ],
+        "implementation": [
+          "Fit state increments for 14 G1 rigid bodies on 32-step simulation windows. Counterflow freezes the base model and low-level controller and adds a contact residual branch initialized to output zero (Apps. A, G).",
+          "Encode relative positions, velocities and types of nearby bodies and wall points in the agent frame. Max and mean pooling over pointwise MLP features feed a correction to state increments (Eq. 8).",
+          "Seed contact training with four scripted behaviors and refit the branch on MuJoCo data from recent policies. Roll out the entire scene autoregressively over eight frames, rebuilding point clouds from predicted neighbors. Hold the model fixed during policy updates and optimize team return in imagination (Algorithm 1)."
+        ]
+      }
     }
   ]
 }
