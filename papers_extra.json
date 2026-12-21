@@ -10386,6 +10386,85 @@
           "Seed contact training with four scripted behaviors and refit the branch on MuJoCo data from recent policies. Roll out the entire scene autoregressively over eight frames, rebuilding point clouds from predicted neighbors. Hold the model fixed during policy updates and optimize team return in imagination (Algorithm 1)."
         ]
       }
+    },
+    {
+      "id": "ljs-latent-jacobian-steer",
+      "aliases": [
+        "LJS",
+        "Latent Jacobian Steer",
+        "CEM-LJS"
+      ],
+      "categories": [
+        "k1-skills",
+        "k2-contact",
+        "k5-decision"
+      ],
+      "contexts": [
+        "loco-manipulation",
+        "manipulation",
+        "locomotion"
+      ],
+      "pdf": "https://arxiv.org/pdf/2611.27338",
+      "project": "https://latent-jacobian-steer.github.io/",
+      "arxiv": "https://arxiv.org/abs/2611.27338",
+      "year": "2026",
+      "venue": "arXiv:2611.27338",
+      "zh": {
+        "title": "Latent Jacobian Steer: Eliciting Contact-Rich Out-of-Distribution Behaviors from Pretrained Humanoid Controllers",
+        "authors": "S K Swaminathan, Shivam Sood, Shreyansh Kansal, Chengyang He, Guillaume Adrien Sartoretti",
+        "institutions": "National University of Singapore; Indian Institute of Technology Kharagpur",
+        "status": "全文已精读",
+        "takeaway": "在关节动作空间按物理接触阶段采样微调扰动，经冻结策略的局部阻尼雅可比伪逆均衡各主方向灵敏度并拉回超球面潜空间做并行仿真推演，无需参考动作或参数微调即可从自由空间 BFM 诱发接触密集型 OOD 行为并蒸馏为闭环策略。",
+        "tags": [
+          "LJS",
+          "Latent Jacobian Steer",
+          "Behavior Foundation Model",
+          "BFM-Zero",
+          "Policy Jacobian",
+          "CEM",
+          "Contact-Rich Loco-Manipulation",
+          "Unitree G1"
+        ],
+        "mainContent": "自由空间预训练的行为基础模型（如 BFM-Zero）虽具备全身平衡与协调先验，但面对未见过的密集接触移动操作时，直接在潜空间搜索难以定位精细接触，直接在关节空间叠加残差又会破坏全身协调。Latent Jacobian Steer（LJS）将任务表示为有序物理效果序列，用 CEM 在关节动作空间采样微调提议，再通过冻结策略的阻尼局部雅可比伪逆拉回潜空间并在仿真器中评估分段潜指令。在 Unitree G1 翻越栏架、托起卷帘门穿越、抱盒压把手开门（10 种子无重试分别完成 3/10、7/10、10/10，加回退重试与随机化物理达 30/30）及冻结 Play2Perfect 灵巧手 4 项精密装配（31/40 对直接搜目标空间的 21/40）上均显著优于单空间搜索；单条离线爬 0.75 m 高桌轨迹经 SuperMimic 蒸馏为机载传感闭环策略后在随机化桌面达 95.9% 成功率并跨仿真器 48/48 零样本迁移（当前搜索依赖离线特权仿真，尚未在真实硬件上评测）。（摘要，§1，§3–5，表 1–4、19）",
+        "innovations": [
+          "阻尼策略雅可比拉回与奇异谱灵敏度均衡：在当前历史观测与潜锚点 \\((h,z)\\) 处计算冻结策略（含球面投影 \\(\\Pi\\) 与输出缩放）的局部雅可比 \\(J=\\partial u(h,z)/\\partial z\\in\\mathbb{R}^{29\\times 256}\\)，以阻尼最小二乘伪逆 \\(\\Delta z^\\star = J^\\top(JJ^\\top+\\lambda^2 I)^{-1}\\Delta u\\) 将关节扰动映射为候选潜指令 \\(z'=\\Pi(z+\\Delta z^\\star)\\)。奇异值分解 \\(J=U\\Sigma V^\\top\\) 表明，潜空间（即使限制在 \\(V\\) 子空间）各向同性采样的关节响应方差按 \\(\\sigma^2 s_i^2\\) 衰减，而 LJS 将其均衡为 \\(\\sigma^2[s_i^2/(s_i^2+\\lambda^2)]^2\\)，既补足迟钝但可控精细接触方向（\\(s_i\\gg\\lambda\\)）的探索权限，又截断违背协调先验的病态方向（\\(s_i\\ll\\lambda\\)；仅去掉尺度补偿在卷帘门上即由 7/10 跌至 3/10）。（§3.3，§4.4，附录 B、D.1，表 6、11）",
+          "引导与验收解耦的阶段物理效果接口及跨基座通用性：将长时程接触任务拆解为有序物理效果序列 \\(\\mathcal{T}=(E_1,\\dots,E_K)\\)，每阶段利用特权仿真几何与接触力测量分别定义连续引导代价 \\(c_k(\\xi)\\) 与独立硬验收条件 \\(A_k(\\xi)\\)（不规定中间肢体轨迹；仅约束箱体路点距离与不落地的纯三维路径抱箱检查同样以 12/15 领先各基线的 \\(\\le 3/15\\)）。同一耦合框架可直接驱动冻结 BFM-Zero（G1，MuJoCo 与 Isaac Sim）、Play2Perfect（Franka+Sharpa 灵巧手 6D 目标雅可比）、ASE、FB-MEBE（Go2 四足）及 SPiRL 机械臂。（§3，§4.1–4.4，附录 G–I、L，图 3、8–12，表 1–2、5）",
+          "全身协调动作质量保持与单轨迹闭环蒸馏：因所有执行指令均由冻结策略闭环解码，在共同完成的 65 个阶段上，CEM-LJS 较关节残差搜索降低约 40% 机械功率（1.59 对 2.61 W/kg）与逾一半关节急动度（782 对 1660 \\(\\text{rad/s}^3\\)），还可直接将 BFM-Zero 动作判别器代价并入搜索进一步削减 29% 功率；同时单条随机物理下搜出的 34.4 s 爬桌轨迹即可供 SuperMimic 训练纯机载传感闭环控制器。（§4.4，附录 E、J，图 7，表 3、13–14、19）"
+        ],
+        "implementation": [
+          "1. 基座接口与滚动 CEM 搜索｜人形主实验冻结 BFM-Zero 的 Unitree G1 策略（29 DoF 关节位置目标 + PD 控制，50 Hz，潜域 \\(\\mathcal{Z}=\\{z\\in\\mathbb{R}^{256}:\\|z\\|_2=16\\}\\)）；灵巧手实验冻结 Play2Perfect 预训练策略（29 维关节目标对 6 维物体目标求雅可比）。每次决策固定锚点 \\(z\\) 与拉回矩阵 \\(A\\)（默认阻尼 \\(\\lambda=0.02\\)，卷帘门实测 \\(J\\) 中位奇异值 0.048，可在 24/29 个方向兑现至少一半目标关节变化），分 4 轮 CEM 评估 1,024 个候选（人形展开 \\(H=40\\) 步、取后半段均分排序并剔除全段硬约束违规样本，最优合法潜指令执行 \\(L=20\\) 步后重算雅可比；灵巧手 \\(H=20, L=10\\)），每阶段最多 30 次决策，单张 RTX 4090 上成功运行耗时约 1–3 分钟。（§3.1，§3.3，§4.3，附录 A.2、C、D.1、H，表 7、11）",
+          "2. 物理效果构建、随机物理重试与基座可操纵性边界｜人工配合 LLM 编程助手在开发集种子上逐阶段将物理意图译为仿真器距离、法向接触力与姿态死区残差（定稿耗时低于 5 小时，评测期固定，LLM 不参与在线搜索）。实用模式加入最多 6 次回退重试并在 4 组随机物理（摩擦 \\([0.2,1.1]\\)、连杆质量 \\(\\pm 10\\%\\)、PD 增益波动与 20–40 ms 延迟，单次限时 15 分钟）下联合打分，三项人形任务达 30/30（CEM direct-\\(z\\) 为 22/30，CEM residual-BFM 为 9/30）。对照显示：以负效果分直接跑 PPO 在 131 万步内完成 0/4 阶段；将基座换为纯运动跟踪器 SONIC（无论 FSQ 量化 token 还是连续解码输入）在卷帘门上均止步第 1 阶段（1/4），表明方法要求基座潜空间具备向新接触平滑引导的局部可操纵性。（§4.2，§4.4，附录 D.2、F、L，表 4、12、20）",
+          "3. 单轨迹闭环蒸馏（SuperMimic）｜在 0.75 m 靠墙高桌攀爬任务（8 个物理效果，拼合为 34.4 s 50 Hz 参考序列）上，用单条 CEM-LJS 搜索轨迹在 4,096 并行 MuJoCo Warp 环境中训练 SuperMimic（8 步窗口拟合世界模型、32 步想象反传，单张 RTX PRO 6000 训 45 分钟 / 约 8,000 万步，随机化桌面位置、高度、摩擦及机器人质量、质心、PD 增益与编码器偏置）。策略仅读取 5 帧带噪机载观测（骨盆系重力方向、IMU 角速度、关节位置/速度、上步动作、距骨盆 >0.10 m 时可见的桌近沿局部点）及未来 0.9 s 的 10 帧参考目标，无需根位置或线速度估计，在 MuJoCo Warp 随机桌面上取得 491/512（95.9%）成功率，直接导出至未参与训练的 CPU 标准 MuJoCo 取得 48/48 成功率。（§4.4，附录 J，图 7，表 19）"
+        ]
+      },
+      "en": {
+        "title": "Latent Jacobian Steer: Eliciting Contact-Rich Out-of-Distribution Behaviors from Pretrained Humanoid Controllers",
+        "authors": "S K Swaminathan, Shivam Sood, Shreyansh Kansal, Chengyang He, Guillaume Adrien Sartoretti",
+        "institutions": "National University of Singapore; Indian Institute of Technology Kharagpur",
+        "status": "Full paper reviewed",
+        "takeaway": "Samples stage-wise contact perturbations in joint-action space and pulls them back onto a frozen controller's latent manifold via a damped policy-Jacobian pseudoinverse—equalizing directional sensitivities across simulation rollouts to elicit contact-rich OOD behaviors without reference motions or fine-tuning.",
+        "tags": [
+          "LJS",
+          "Latent Jacobian Steer",
+          "Behavior Foundation Model",
+          "BFM-Zero",
+          "Policy Jacobian",
+          "CEM",
+          "Contact-Rich Loco-Manipulation",
+          "Unitree G1"
+        ],
+        "mainContent": "Pretrained free-space behavioral foundation models (e.g., BFM-Zero) encode whole-body balance and coordination, yet eliciting unseen contact-rich loco-manipulation faces a dilemma: direct latent search struggles to achieve precise contacts, whereas residual joint-action search overrides and breaks learned coordination. Latent Jacobian Steer (LJS) expresses a task as an ordered sequence of physical effects, samples joint-target perturbations with CEM, pulls them back onto the frozen policy's latent sphere through a damped local policy-Jacobian inverse, and evaluates short-window latent rollouts in simulation. Across 10 seeds on Unitree G1 hurdle traversal, shutter lifting/crossing, and cube-carrying door opening (completing 3/10, 7/10, and 10/10 without retries, and 30/30 with retries under randomized physics) as well as four frozen Play2Perfect dexterous assembly tasks (31/40 vs. 21/40 for direct goal search), LJS consistently outperforms searching in either space alone, and a single discovered 0.75 m table climb distills via SuperMimic into an onboard-sensor closed-loop policy achieving 95.9% on randomized tables and 48/48 zero-shot cross-simulator transfer (offline search requires privileged simulator resets; real-hardware sim-to-real remains untested). (Abstract, §1, §3–5, Tables 1–4, 19)",
+        "innovations": [
+          "Damped policy-Jacobian pull-back and singular-spectrum sensitivity equalization: evaluates the frozen policy's local Jacobian \\(J=\\partial u(h,z)/\\partial z\\in\\mathbb{R}^{29\\times 256}\\) (differentiating through output scaling and spherical projection \\(\\Pi\\)) at \\((h,z)\\) and maps joint perturbations to candidate latents \\(z'=\\Pi(z+J^\\top(JJ^\\top+\\lambda^2 I)^{-1}\\Delta u)\\). Under SVD \\(J=U\\Sigma V^\\top\\), isotropic latent sampling (even restricted to \\(V\\)) scales action variance by \\(\\sigma^2 s_i^2\\), whereas LJS equalizes it to \\(\\sigma^2[s_i^2/(s_i^2+\\lambda^2)]^2\\)—granting equal exploration authority to subtle controllable contact directions (\\(s_i\\gg\\lambda\\)) while suppressing out-of-manifold directions (\\(s_i\\ll\\lambda\\); removing rescaling drops shutter completion from 7/10 to 3/10). (§3.3, §4.4, Appendices B, D.1, Tables 6, 11)",
+          "Decoupled guidance/acceptance physical-effect interface and cross-controller generality: decomposes long-horizon interactions into ordered physical effects \\(\\mathcal{T}=(E_1,\\dots,E_K)\\) with privileged geometric/force progress scores \\(c_k(\\xi)\\) separated from hard acceptance gates \\(A_k(\\xi)\\) without prescribing body trajectories (a minimal 3D waypoint box-carry sanity check without posture or contact terms likewise completes 12/15 vs. \\(\\le 3/15\\) for baselines). The same coupling steers frozen BFM-Zero (G1 in MuJoCo and Isaac Sim), Play2Perfect (Franka+Sharpa hand 6D-goal Jacobian), ASE, FB-MEBE (Go2 quadruped), and SPiRL. (§3, §4.1–4.4, Appendices G–I, L, Figs. 3, 8–12, Tables 1–2, 5)",
+          "Coordinated motion quality preservation and single-rollout closed-loop distillation: because every executed command passes through the frozen actor, CEM-LJS cuts mechanical power by ~40% (1.59 vs. 2.61 W/kg) and joint jerk by over half (782 vs. 1660 \\(\\text{rad/s}^3\\)) across 65 shared effects relative to residual action search, and adding BFM-Zero's discriminator cost reduces power by a further 29%; moreover, a single 34.4 s table-climb rollout searched under randomized physics directly trains an onboard-sensor closed-loop policy via SuperMimic. (§4.4, Appendices E, J, Fig. 7, Tables 3, 13–14, 19)"
+        ],
+        "implementation": [
+          "1. Base interfaces & receding-horizon CEM search | Freezes the BFM-Zero Unitree G1 actor (29-DoF joint-position targets + PD at 50 Hz, \\(\\mathcal{Z}=\\{z\\in\\mathbb{R}^{256}:\\|z\\|_2=16\\}\\)) for humanoid tasks and Play2Perfect's pretrained actor (Jacobian of 29 joint targets w.r.t. a 6D object goal) for dexterous assembly. Each decision holds anchor \\(z\\) and pull-back map \\(A\\) fixed (default \\(\\lambda=0.02\\); median singular value 0.048 on shutter realizes at least half the proposed change along 24/29 directions), runs 4 CEM rounds over 1,024 candidates (humanoid: \\(H=40\\) prediction steps ranked over the latter half with full-segment constraint rejection, executing \\(L=20\\) steps before recomputing \\(J\\); Play2Perfect: \\(H=20, L=10\\)) for up to 30 decisions per effect, finishing successful runs in ~1–3 min on one RTX 4090. (§3.1, §3.3, §4.3, Appendices A.2, C, D.1, H, Tables 7, 11)",
+          "2. Effect specification, randomized-physics retries & base steerability boundary | Human-reviewed stage-wise simulator distance, normal-force, and deadband residuals are drafted offline with an LLM coding assistant on dev seeds (<5 h per task; fixed at evaluation with no online LLM queries). Adding up to 6 backtracking retries and scoring across 4 randomized physics settings (friction \\([0.2,1.1]\\), link mass \\(\\pm 10\\%\\), PD gain jitter, 20–40 ms delay, 15 min cap) yields 30/30 across all three humanoid tasks (vs. 22/30 for CEM direct-\\(z\\) and 9/30 for CEM residual-BFM). Training PPO directly on negative effect scores completes 0/4 shutter effects in 1.31M steps, and replacing BFM-Zero with the motion tracker SONIC (FSQ tokens or continuous decoder inputs) stalls at effect 1 (1/4), showing that LJS requires a locally steerable latent space. (§4.2, §4.4, Appendices D.2, F, L, Tables 4, 12, 20)",
+          "3. Single-rollout closed-loop distillation (SuperMimic) | On a 0.75 m wall-backed table climb (8 physical effects yielding a 34.4 s 50 Hz reference), trains SuperMimic from one CEM-LJS trajectory across 4,096 parallel MuJoCo Warp worlds (8-step world-model windows, 32-step imagined BPTT, 45 min / ~80M steps on one RTX PRO 6000 under randomized table pose/height/friction and robot mass/COM/PD/encoder bias). Using only 5 frames of noisy onboard observations (pelvis-frame gravity, IMU angular velocity, joint positions/velocities, last action, and local table near-edge point when >0.10 m ahead) plus 10 future reference frames over 0.9 s without root position or linear velocity estimation, the policy achieves 491/512 (95.9%) on randomized tables in MuJoCo Warp and 48/48 zero-shot in standard CPU MuJoCo. (§4.4, Appendix J, Fig. 7, Table 19)"
+        ]
+      }
     }
   ]
 }
