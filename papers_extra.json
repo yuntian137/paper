@@ -10465,6 +10465,92 @@
           "3. Single-rollout closed-loop distillation (SuperMimic) | On a 0.75 m wall-backed table climb (8 physical effects yielding a 34.4 s 50 Hz reference), trains SuperMimic from one CEM-LJS trajectory across 4,096 parallel MuJoCo Warp worlds (8-step world-model windows, 32-step imagined BPTT, 45 min / ~80M steps on one RTX PRO 6000 under randomized table pose/height/friction and robot mass/COM/PD/encoder bias). Using only 5 frames of noisy onboard observations (pelvis-frame gravity, IMU angular velocity, joint positions/velocities, last action, and local table near-edge point when >0.10 m ahead) plus 10 future reference frames over 0.9 s without root position or linear velocity estimation, the policy achieves 491/512 (95.9%) on randomized tables in MuJoCo Warp and 48/48 zero-shot in standard CPU MuJoCo. (§4.4, Appendix J, Fig. 7, Table 19)"
         ]
       }
+    },
+    {
+      "id": "supersonic-perceptive-loco-manipulation",
+      "aliases": [
+        "SuperSONIC"
+      ],
+      "categories": [
+        "k1-skills",
+        "k3-perception",
+        "k6-data",
+        "k7-wam"
+      ],
+      "contexts": [
+        "loco-manipulation",
+        "parkour-terrain",
+        "sim2real",
+        "imitation-teleop",
+        "vla-world-model"
+      ],
+      "pdf": "",
+      "project": "https://nvlabs.github.io/SuperSONIC/",
+      "arxiv": "",
+      "year": "2026",
+      "venue": "NVIDIA Technical Report (2026)",
+      "zh": {
+        "title": "SuperSONIC: Scaling and Unifying Perceptive Skills for Humanoid Loco-manipulation",
+        "authors": "Zhengyi Luo, Jinhyung Park, Fernando Castañeda, Chenran Li, Qingwei Ben, Ye Yuan, Tingwu Wang, Zhenhao Zhou, Xueting Li, David Sami, Jingbo Wang, Yu Lei, Zi-Ang Cao, Zi Wang, Dvij Kalaria, Mengchao Zhang, David Minor, Xianghui Xie, Aryan Mangla, Hanwen Wang, Tianyi Xie, Yan Chang, Yuchen Deng, Fengyuan Hu, Umar Iqbal, Eugene Jeong, Jan Kautz, Yitang Li, Edy Lim, Chirag Majithia, Soha Pouya, Yun Qian, Guanzhi Wang, Jing Wang, Haoyang Weng, Sam Wu, Mengda Xu, Shenli Yuan, Simon Yuen, Ruijie Zheng, Linxi \"Jim\" Fan, Yuke Zhu",
+        "institutions": "NVIDIA",
+        "status": "正文与关键附录已阅读",
+        "takeaway": "在 SONIC 通用全身运动跟踪的基础上引入可选的 Intention Token，以统一离散 Token 接口连接无视觉多任务底层控制器（System 0）与大规模视频世界—动作感知策略（System 1），再通过物理/视觉解耦合成、无仿真力矩对齐 Retokenization 与冻结底层的 Flow-GRPO 后训练，在 Unitree G1 上实现单一通才策略的移动操作、野生爬梯与建筑级长时程自主。",
+        "tags": [
+          "SuperSONIC",
+          "SONIC",
+          "Whole-Body Control",
+          "Intention Token",
+          "Motion Retokenization",
+          "World-Action Model",
+          "Flow-GRPO",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "人形机器人导航、复杂地形通行、抓放与开关门抽屉长期依赖割裂的训练管线与控制接口，而纯本体相对的运动 Token 难以满足世界坐标系下的精细接触与长距离纠偏需求。SuperSONIC 构建了 System 0/1/2 三层统一框架：底层 System 0 在 3,328 小时多任务数据上用 PPO 联合学习 64 维 Motion Token \\(z\\) 与 32 维可选 Intention Token \\(c\\)；上层 System 1 基于统一语言与画面准星接口，用逾 1 万小时合成与遥操数据训练 Flow-Matching 视频世界—动作模型（及 Qwen3.5-9B 分组自回归备选），并在冻结 System 0 的仿真闭环中以 Flow-GRPO 优化稀疏任务成败。真机 Unitree G1 零样本评测中，单一通才策略实现桌面抓 94%、地面抓 78%、多平台抓 87%、准星放置 88%、铰接物体开启 78%（操作允许最多 2 次自主重试），室内受控与野生楼梯分别达 99.0% 与 97.2%，纯合成训练的未知房间导航达 97%，并由 System 2 配合预建 3D 地图完成 7.5 分钟大楼级长时程演示。（摘要，§1–7，表 2–11）",
+        "innovations": [
+          "Motion + Intention 双离散 Token 解耦接口：在 SONIC 本体相对 Motion Token \\(z\\)（64 维 FSQ）旁新增可选 Intention Token \\(c\\)（32 维 FSQ），编码夹爪指令、手部相对未来轨迹 \\(w_t\\) 与 14 链接全局参考轨迹 \\(x_t\\)，并以存在位 \\(m^w, m^x\\) 和独立重构头防止信息串味。消融显示，去除手部轨迹使开门成功率由 100% 降至 36%、拉抽屉由 94.1% 降至 52.0%；去除全局轨迹使 1,024 条长地形序列由 77.3% 降至 30.3%。（§4.1–4.4，§7.1，图 20，表 1、3、49）",
+          "物理执行与视觉重放解耦的大规模合成飞轮：在仿真中先验证抓取承重、防踢台阶与避障等物理可行性，锁定轨迹后批量替换 3DGS/扫描/程序化场景、光照与相机标定进行视觉重放（如约 2 万条遥操抓取扩出 18.5 万条有效仿真抓取与 153 万条视觉片段；8.4 万条地形轨迹扩出 126 万条视觉片段），支撑纯合成数据零样本真机爬梯（97.2%）与未见房间导航（97%）。（§3.3，§7.3，图 10–17）",
+          "无仿真力矩与扰动响应对齐的 Motion Retokenization：针对约 90% 真机遥操数据采集自旧版底层控制器的问题，冻结新旧控制器，直接在录制的本体状态历史与施加相同关节/重力微扰后的状态下优化离线目标 Token \\(z_t\\)，同时匹配关节力矩与扰动反馈变化量 \\(\\Delta\\tau\\)（亦支持左右手镜像增强）。30 物体真机桌面抓取中，相比直接重编码的 63.3%，Retokenization 将两个新版控制器分别拉回 86.7% 与 96.7%。（§5.4.1，附录 B.1.1，图 28，表 11）",
+          "冻结底层的闭环 Flow-GRPO 后训练与末步执行掩码：保持 System 0 固定，在仿真闭环中以组内相对稀疏终端奖励优化 Flow-Matching System 1，仅在最后一步去噪对未实际执行的动作块步置零掩码（中间步保留完整上下文）。GRPO 将地面放置由 66.6% 提至 96.4%、严格标准下马路牙子由 52.5% 提至 76.5%、门洞导航小碰撞降低约 30%，真机 100 次严格标准爬梯由 88% 提至 98%。（§5.5，§7.2.1，图 29–34，表 4–5、41）"
+        ],
+        "implementation": [
+          "1. System 0 全身控制器与多任务 PPO｜在 Isaac Lab 256 GPU（524,288 并行环境）上使用 1,442,473 条、共 3,328 小时参考动作（通用跟踪 50%、抓放与地形各 12.5%、坐椅与开抽屉/门/冰箱各 6.25%）联合训练单一 50 Hz 策略（输出 29 关节 PD 目标，无深度/高度图输入），配分任务特权 Critic。在未见过的 PHUMA（73,076 条）与 LAFAN1 上局部模式跟踪成功率分别为 95.2% 与 88.2%。（§3.1，§4，§7.1，表 2–3）",
+          "2. System 1 双架构与训练细节｜统一接口用自然语言指定语义、头戴画面追踪准星（TAPNext++）指定空间目标。主力 Flow-Matching 策略基于 2B 参数 Cosmos Predict 2.5 DiT（Wan2.2 VAE 16× 空间压缩），输入多视角 RGB（导航/爬梯加双目灰度图）、文本与最近 3 帧本体状态，联合去噪未来视频隐变量与 1.6 s（80 步）动作块 \\((64+32+2)\\)；备选分组自回归策略微调 Qwen3.5-9B，单步折叠 96 维 FSQ 坐标并按 20 步并行解码。值得注意的是，训练 System 1 时仅地形通行保留时变 Intention Token，其余任务固定为零意图常量向量。（§5.1–5.4，附录 D.3–D.4）",
+          "3. 真机部署与 System 2 编排｜硬件采用 29 DoF Unitree G1 EDU + 背包 Jetson Thor（System 1 延迟 < 100 ms）+ 头部广角 RGB/双目 + 双腕触发相机 + i2RT 平行夹爪 + 可选 3 DoF 颈部。System 2（API 智能体 GPT-6 Astra 或 GUI 智能体 Skydive）依托预先用 iPhone LiDAR 扫描构建的 3D 地图与 VIO/ICP 定位，异步规划子目标并点选准星驱动 System 1/0，完成 7.5–7.7 分钟多物体跨屋整理演示。（§6，§7.4，附录 F–G）",
+          "4. 关键局限与未补齐消融｜实验未提供 Flow-Matching（2B）与 Qwen3.5-9B 自回归策略的同场定量对照，也缺少合成/遥操配比、视觉重放缩放律与视频联合预测消融；真机操作评测允许最多 2 次自主重试且尚未覆盖双手协同与重度遮挡杂乱场景，System 2 长时程任务依赖预建 3D 地图。（§6–7，§9）"
+        ]
+      },
+      "en": {
+        "title": "SuperSONIC: Scaling and Unifying Perceptive Skills for Humanoid Loco-manipulation",
+        "authors": "Zhengyi Luo, Jinhyung Park, Fernando Castañeda, Chenran Li, Qingwei Ben, Ye Yuan, Tingwu Wang, Zhenhao Zhou, Xueting Li, David Sami, Jingbo Wang, Yu Lei, Zi-Ang Cao, Zi Wang, Dvij Kalaria, Mengchao Zhang, David Minor, Xianghui Xie, Aryan Mangla, Hanwen Wang, Tianyi Xie, Yan Chang, Yuchen Deng, Fengyuan Hu, Umar Iqbal, Eugene Jeong, Jan Kautz, Yitang Li, Edy Lim, Chirag Majithia, Soha Pouya, Yun Qian, Guanzhi Wang, Jing Wang, Haoyang Weng, Sam Wu, Mengda Xu, Shenli Yuan, Simon Yuen, Ruijie Zheng, Linxi \"Jim\" Fan, Yuke Zhu",
+        "institutions": "NVIDIA",
+        "status": "Main text and key appendices reviewed",
+        "takeaway": "Extends SONIC's universal whole-body motion tracking with an optional Intention Token to form a shared discrete token interface between a blind multi-task controller (System 0) and a scaled world-action perceptive policy (System 1), combining physics/visual decoupled synthesis, simulation-free torque-aligned retokenization, and frozen-System-0 Flow-GRPO post-training for generalist real-world humanoid loco-manipulation.",
+        "tags": [
+          "SuperSONIC",
+          "SONIC",
+          "Whole-Body Control",
+          "Intention Token",
+          "Motion Retokenization",
+          "World-Action Model",
+          "Flow-GRPO",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "Humanoid navigation, terrain traversal, object pick-and-place, and articulated-object manipulation are typically built with fragmented pipelines and incompatible control interfaces, while body-relative motion tokens alone lack world-grounded precision for physical contact and drift correction. SuperSONIC introduces a unified System 0/1/2 framework: System 0 trains a single PPO whole-body controller across 3,328 hours of multi-task data using a 64D motion token \\(z\\) paired with an optional 32D intention token \\(c\\); System 1 pairs a unified language-and-crosshair goal interface with over 10k hours of synthetic and teleoperation data to train a Flow-Matching video world-action policy (plus a Qwen3.5-9B grouped autoregressive variant), followed by closed-loop Flow-GRPO post-training with System 0 frozen. Zero-shot on a real Unitree G1, one generalist policy achieves 94% tabletop pickup, 78% ground pickup, 87% multi-platform pickup, 88% targeted placement, and 78% articulated-object opening (with up to two autonomous retries), 99.0% controlled and 97.2% in-the-wild stair traversal, and 97% unseen-room navigation from purely synthetic training, while System 2 composes these skills with a prebuilt 3D map for 7.5-minute building-scale demonstrations. (Abstract, §1–7, Tables 2–11)",
+        "innovations": [
+          "Disentangled Motion + Intention discrete token interface: augments SONIC's body-relative 64D FSQ motion token \\(z\\) with an optional 32D FSQ intention token \\(c\\) encoding gripper commands, relative end-effector trajectories \\(w_t\\), and 14-link global reference trajectories \\(x_t\\), enforced by presence masks \\(m^w, m^x\\) and separate reconstruction heads. Withholding EEF trajectories drops door opening from 100% to 36% and drawer opening from 94.1% to 52.0%; withholding global link trajectories drops 1,024 long terrain clips from 77.3% to 30.3%. (§4.1–4.4, §7.1, Fig. 20, Tables 1, 3, 49)",
+          "Decoupled physical execution and visual replay for synthetic scaling: validates grasps under load, stair foot clearances, and obstacle-avoiding paths in physics simulation before replaying locked trajectories across diverse 3DGS, scanned, and procedural scenes with randomized lighting and camera calibration (expanding ~20k teleop pickups into 185k validated simulated grasps and 1.53M visual episodes, and 84k terrain clips into 1.26M visual episodes), enabling zero-shot real-world stair traversal (97.2%) and unseen-room navigation (97%) from synthetic data alone. (§3.3, §7.3, Figs. 10–17)",
+          "Simulation-free Motion Retokenization via torque and perturbation-response matching: to reuse ~90% of real teleoperation data collected with earlier controllers, freezes source and target controllers and optimizes offline target motion tokens \\(z_t\\) directly on recorded proprioceptive histories (with and without identical joint/gravity perturbations) to match both commanded joint torques and disturbance responses \\(\\Delta\\tau\\), also enabling mirrored left/right augmentation. On 30 real objects, retokenization raises tabletop pickup from 63.3% (direct re-encoding) to 86.7% and 96.7% across two target controllers. (§5.4.1, Appendix B.1.1, Fig. 28, Table 11)",
+          "Closed-loop Flow-GRPO post-training with final-step execution masking: keeping System 0 fixed, optimizes the Flow-Matching System 1 policy via group-relative sparse terminal rewards in simulation, masking out unexecuted action-chunk steps only at the final denoising step so intermediate steps preserve cross-step denoising context. GRPO boosts floor placement from 66.6% to 96.4%, strict curb traversal from 52.5% to 76.5%, reduces minor navigation collisions by ~30%, and transfers to real-world strict stair traversal (88% to 98% over 100 trials). (§5.5, §7.2.1, Figs. 29–34, Tables 4–5, 41)"
+        ],
+        "implementation": [
+          "1. System 0 whole-body controller & multi-task PPO | Trains a single 50 Hz policy (29-DoF PD joint targets, blind with no depth or height-map input) on 256 GPUs in Isaac Lab (524,288 parallel envs) across 1,442,473 clips totaling 3,328 h (50% motion tracking, 12.5% pick-and-place, 12.5% terrain traversal, 6.25% each for chair sitting, drawer, door, and refrigerator opening) with per-task privileged critics. Achieves 95.2% on held-out PHUMA (73,076 clips) and 88.2% on LAFAN1 in local mode. (§3.1, §4, §7.1, Tables 2–3)",
+          "2. System 1 dual formulations & training details | Uses natural language for semantic intent and a tracked head-camera crosshair (TAPNext++) for spatial grounding. The primary Flow-Matching policy builds on the 2B Cosmos Predict 2.5 DiT (Wan2.2 16× VAE), taking multi-view RGB (plus grayscale stereo for navigation/terrain), text, and 3 proprioceptive frames to jointly denoise future video latents and 1.6 s (80-step) action chunks \\((64+32+2)\\). An autoregressive alternative fine-tunes Qwen3.5-9B by folding 96 FSQ coordinates into one sequence position and decoding 20-step groups in parallel. Notably, System 1 training uses time-varying intention targets only for terrain traversal and a fixed zero-intention constant vector for all other tasks. (§5.1–5.4, Appendices D.3–D.4)",
+          "3. Real-world deployment & System 2 orchestration | Runs on a 29-DoF Unitree G1 EDU with a backpack Jetson Thor (<100 ms System 1 latency), wide head RGB/stereo cameras, dual wrist trigger cameras, i2RT linear grippers, and an optional 3-DoF neck. System 2 (API agent GPT-6 Astra or GUI agent Skydive) uses a prebuilt iPhone LiDAR 3D map with VIO/ICP localization to asynchronously plan subgoals and issue language + crosshair prompts to System 1/0 for 7.5–7.7 min multi-object household runs. (§6, §7.4, Appendices F–G)",
+          "4. Key boundaries & missing ablations | The report lacks a head-to-head quantitative comparison between the 2B Flow-Matching and 9B Autoregressive policies, as well as ablations on synthetic-vs-teleop ratios, visual-replay scaling, or future-video joint denoising; real-world manipulation allows up to two autonomous retries and excludes bimanual/heavy-clutter tasks, and System 2 long-horizon autonomy relies on a prebuilt 3D map. (§6–7, §9)"
+        ]
+      }
     }
   ]
 }
