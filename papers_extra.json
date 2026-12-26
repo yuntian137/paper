@@ -10551,6 +10551,87 @@
           "4. Key boundaries & missing ablations | The report lacks a head-to-head quantitative comparison between the 2B Flow-Matching and 9B Autoregressive policies, as well as ablations on synthetic-vs-teleop ratios, visual-replay scaling, or future-video joint denoising; real-world manipulation allows up to two autonomous retries and excludes bimanual/heavy-clutter tasks, and System 2 long-horizon autonomy relies on a prebuilt 3D map. (§6–7, §9)"
         ]
       }
+    },
+    {
+      "id": "latentbfm-zero-shot-humanoid-control",
+      "aliases": [
+        "LatentBFM",
+        "Latent-Predictive BFM"
+      ],
+      "categories": [
+        "k1-reward",
+        "k1-goals"
+      ],
+      "contexts": [
+        "locomotion",
+        "sim2real",
+        "imitation-teleop"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.39159",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2612.39159",
+      "year": "2026",
+      "venue": "arXiv:2612.39159",
+      "zh": {
+        "title": "LatentBFM: A Latent-Predictive Behavioral Foundation Model for Zero-Shot Humanoid Whole-Body Control",
+        "authors": "Zeru Zhao, Junhao Li, Yujun Liang, Yuzhi Jiang, Aoyang Li, Han Ding, Lijun Zhu",
+        "institutions": "华中科技大学",
+        "status": "全文已精读",
+        "takeaway": "用非对称双前向 TD-JEPA 替代 FB-CPR 中的对比式后继测度分解，将正交约束放宽 1000 倍以获得更丰富的物理隐空间，并通过固定早期锚点重编码维护的共享参考度规 \\(M_{\\mathrm{ref}}\\) 与平滑 Boltzmann 奖励加权对齐在线训练与零样本推理坐标系。",
+        "tags": [
+          "LatentBFM",
+          "TD-JEPA",
+          "Behavior Foundation Model",
+          "Successor Features",
+          "CPR",
+          "Zero-Shot RL",
+          "Whole-Body Control",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "现有在线人形行为基础模型（如 Meta Motivo、BFM-Zero、UFO）多基于 Forward-Backward（FB）表征，其对比密度分解与强正交约束（如 \\(\\eta=100\\)）会限制高自由度全身控制的物理表达力。LatentBFM 改用非对称双前向 TD-JEPA，以不共享的本体感知编码器 \\(\\phi\\) 与特权任务编码器 \\(\\psi\\) 互预测未来潜特征并把正交权重降至 \\(\\eta=0.1\\)，同时用固定早期 replay 锚点持续重编码得到共享参考度规 \\(M_{\\mathrm{ref}}\\)，配合平滑 Boltzmann 奖励加权统一姿势目标、动作跟踪与奖励驱动三类零样本接口。在 29 自由度 Unitree G1 仿真中，仅用 32/40 段 LAFAN1 动作预训练的 LatentBFM 在定姿保持（270/300 对 241/300）、关节跟踪误差（\\(8.02^\\circ\\) 对 \\(8.85^\\circ\\)）、42 项技能均值奖励（+16.34%）、速度 RMSE（-39.3%）与深蹲球面插值行程（\\(2.17\\times\\)）上均优于 UFO-192M，并在真实 G1 上以 50 Hz 零样本跑通三类接口（关节角 sim-to-real 相关性 0.970–0.986）。",
+        "innovations": [
+          "非对称双前向 TD-JEPA 表征：拆分本体感知编码器 \\(\\phi(h_t)\\) 与特权全身任务编码器 \\(\\psi(s_t)\\)，构建两条交叉前向分支 \\(T_\\phi\\)（从本体预测未来特权特征并直接通过 \\(\\bar{T}_\\phi^\\top z\\) 提供策略任务价值）与 \\(T_\\psi\\)（从特权状态预测未来本体特征以向 \\(\\psi\\) 回传学习信号），在弱正交正则（\\(\\eta=0.1\\)）下将留出动作 70 维全状态线性探针 \\(R^2\\) 从 UFO-192M 的 0.755 提至 0.851，部署时丢弃 \\(\\psi, T_\\phi, T_\\psi\\) 仅留 8.37M 参数。（§III-A、Fig. 2–3）",
+          "共享参考度规 \\(M_{\\mathrm{ref}}\\) 解决弱正交在线漂移：从早期 replay 固定抽取 2,048 个状态锚点 \\(R_{\\mathrm{ref}}\\)，每次更新仅用最新 \\(\\psi_k\\) 重编码算出 \\(M_{\\mathrm{ref}} = C_{\\mathrm{ref}} + \\lambda_C I\\)，使训练期提示采样（\\(z_G, z_E\\)）与测试期三类零样本接口共享同一套闭式坐标映射 \\(z = P_\\kappa(M_{\\mathrm{ref}}^{-1}\\bar{\\psi})\\)；50M 步消融表明固定早期 replay（223/300 定姿）远胜中途换锚点（165–170）与固定动捕样本（111）。（§III-B、Table III）",
+          "度规对齐平滑奖励读出 \\(\\mathrm{WR}_{M_{\\mathrm{ref}}}(\\beta)\\)：在 15 万无标注查询池上用逆温度 \\(\\beta=40\\) 的 Boltzmann 权重平滑聚焦高奖励状态并经 \\(M_{\\mathrm{ref}}^{-1}\\) 投影回球面，避免原版查询池 OLS 的坐标系错位（42 项技能从 0.394 升至 0.717）与 Top-256 截断偏置（深蹲行程扩大 63.5%、120 s 航向漂移降 23.0%），且支持球面插值 SLERP 与冻结策略 CEM 少样本优化。（§III-C–D、§IV-B–C、Table I）"
+        ],
+        "implementation": [
+          "1. 数据、网络与在线预训练 | 在 MJLab 50 Hz 仿真环境中基于 32/40 段 LAFAN1 动作预训练约 192M 步；观测为 5 帧本体感知历史 \\(h_t\\)（IMU、关节状态与历史动作），特权状态 \\(s_t\\) 为动捕对齐全身状态；潜空间维度 \\(d=256\\)，特征与提示归一化到半径 \\(\\kappa=\\sqrt{d}\\) 的超球面；沿用 FB-CPR 条件判别器 \\(D_\\omega\\) 与动作速率、关节限位、足部倾角及打滑辅助惩罚，并以 \\(w_T=\\operatorname{sg}(\\mathbb{E}[|q_T|])\\) 自适应缩放先验与惩罚项。（§III-A–B、§IV）",
+          "2. 统一零样本接口与球面控制 | 冻结 \\(\\phi, \\psi, \\pi_\\theta\\) 与最终 \\(M_{\\mathrm{ref}}\\)：定姿取单帧 \\(\\psi(s_g)\\)，动作跟踪取未来 8 帧参考均值，标量奖励在 150,000 个 replay 状态池上计算 \\(\\mathrm{WR}_{M_{\\mathrm{ref}}}(40)\\)；所有接口共用 \\(P_\\kappa(M_{\\mathrm{ref}}^{-1}\\bar{\\psi})\\)。支持端点提示球面插值（SLERP）生成深蹲和手臂过渡动作，以及 6 轮共 96 次 rollout 的球面 CEM 少样本提示精修。（§III-C–D、§IV-B）",
+          "3. 仿真鲁棒性与真实 G1 部署 | 动力学扰动测试中在质量惯量、摩擦与 20/40 ms 延迟等全部 8 项设置下速度 RMSE 均低于 UFO（40 ms 延迟下 0.124 对 0.211 m/s），踝关节 RMS 力矩降 18.3%、平均机械功率降 30.7%。同一冻结权重以 50 Hz 部署到真实 Unitree G1，完成 29 个程序共 46 次执行，定姿平均关节误差 \\(6.50^\\circ\\)，弯腰伸手跟踪误差 \\(8.03^\\circ\\)–\\(8.21^\\circ\\)，两段深蹲、举手序列与伸手动作的无时间重对齐 sim-to-real 关节角相关为 0.986、0.980 与 0.970。（§IV-A、§IV-D、Table II、Fig. 4、Fig. 6）",
+          "4. 评测边界与局限 | 主基线为公开权重 UFO-192M，缺少同代码库与超参下仅将 TD-JEPA 替换为 FB 的受控对照，且 15 万奖励查询池采自 LatentBFM 自身预训练 replay；862 条跟踪片段无航向对齐 MPJPE 为 90.79 mm，定姿仍有 30/300 失败；实机测试全程使用未测张力的顶部安全绳，边走边举手与跟踪启用航向反馈，左右转向速度存在不对称（指令 \\(\\pm 0.80\\) rad/s，实测左约 +0.97、右 -0.42 至 -0.57 rad/s）；尚不含视觉地形感知、闭环提示规划或物体接触操作。（§IV、§IV-D、§VI）"
+        ]
+      },
+      "en": {
+        "title": "LatentBFM: A Latent-Predictive Behavioral Foundation Model for Zero-Shot Humanoid Whole-Body Control",
+        "authors": "Zeru Zhao, Junhao Li, Yujun Liang, Yuzhi Jiang, Aoyang Li, Han Ding, Lijun Zhu",
+        "institutions": "Huazhong University of Science and Technology",
+        "status": "Full paper reviewed",
+        "takeaway": "Replaces contrastive Forward-Backward (FB) factorization in online humanoid BFMs with asymmetric dual-forward TD-JEPA under 1000× weaker orthonormality regularization, then aligns online training and zero-shot inference coordinates via a shared reference metric \\(M_{\\mathrm{ref}}\\) re-encoded on fixed early anchors and paired with smooth Boltzmann reward weighting.",
+        "tags": [
+          "LatentBFM",
+          "TD-JEPA",
+          "Behavior Foundation Model",
+          "Successor Features",
+          "CPR",
+          "Zero-Shot RL",
+          "Whole-Body Control",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "Online humanoid Behavioral Foundation Models (such as Meta Motivo, BFM-Zero, and UFO) rely largely on Forward-Backward (FB) representations, whose contrastive density factorization and heavy orthonormality penalties (e.g., \\(\\eta=100\\)) can constrain latent expressivity for high-DoF control. LatentBFM replaces FB with an asymmetric dual-forward TD-JEPA using unshared proprioceptive (\\(\\phi\\)) and privileged task (\\(\\psi\\)) encoders under weak orthonormality (\\(\\eta=0.1\\)), while continuously re-encoding a fixed early replay batch with \\(\\psi\\) to maintain a shared reference metric \\(M_{\\mathrm{ref}}\\) across online prompting and smooth Boltzmann reward readout. Trained on 32 of 40 LAFAN1 motions for 29-DoF Unitree G1 simulation, LatentBFM outperforms UFO-192M (trained on all 40) in pose holding (270/300 vs. 241/300), motion tracking (\\(8.02^\\circ\\) vs. \\(8.85^\\circ\\)), 42-skill mean reward (+16.34%), velocity RMSE (-39.3%), and SLERP squat span (\\(2.17\\times\\)), and transfers the same frozen policy at 50 Hz to a physical Unitree G1 across all three interfaces (sim-to-real joint correlations 0.970–0.986).",
+        "innovations": [
+          "Asymmetric dual-forward TD-JEPA representation: decouples a proprioceptive state encoder \\(\\phi(h_t)\\) from a privileged full-body task encoder \\(\\psi(s_t)\\) with twin cross-predicting forward branches—\\(T_\\phi\\) predicts discounted future task features to supply policy value \\(\\bar{T}_\\phi^\\top z\\), while \\(T_\\psi\\) predicts future proprioceptive features to send gradients to \\(\\psi\\)—raising held-out 70D full-state linear-probe \\(R^2\\) from 0.755 (UFO-192M) to 0.851 under \\(\\eta=0.1\\) while deploying only \\(\\phi\\) and \\(\\pi_\\theta\\) (8.37M parameters). (§III-A, Figs. 2–3)",
+          "Shared reference metric \\(M_{\\mathrm{ref}}\\) for anisotropic online alignment: fixes 2,048 early replay anchor states \\(R_{\\mathrm{ref}}\\) and re-encodes them with the latest \\(\\psi_k\\) at each update to compute \\(M_{\\mathrm{ref}} = C_{\\mathrm{ref}} + \\lambda_C I\\), keeping online prompts (\\(z_G, z_E\\)) and all three test-time interfaces on the exact same closed-form mapping \\(z = P_\\kappa(M_{\\mathrm{ref}}^{-1}\\bar{\\psi})\\); matched 50M-step ablations show fixed early replay (223/300 holds) strongly outperforms periodic anchor replacements (165–170) and fixed mocap anchors (111). (§III-B, Table III)",
+          "Metric-aligned smooth reward readout \\(\\mathrm{WR}_{M_{\\mathrm{ref}}}(\\beta)\\): applies Boltzmann weights at \\(\\beta=40\\) over an unlabeled 150k state pool before transforming by \\(M_{\\mathrm{ref}}^{-1}\\), fixing query-pool OLS coordinate drift (raising 42-skill reward from 0.394 to 0.717) and Top-256 cutoff bias (+63.5% squat range, -23.0% 120 s yaw drift), while enabling spherical prompt interpolation (SLERP) and frozen-policy spherical CEM adaptation. (§III-C–D, §IV-B–C, Table I)"
+        ],
+        "implementation": [
+          "1. Data, architecture & online pre-training | Pre-trained for ~192M steps in 50 Hz MJLab on 32/40 LAFAN1 motions using 5-frame proprioceptive history \\(h_t\\) (IMU, joint states, previous actions) and mocap-aligned privileged state \\(s_t\\); all features and prompts live on a 256D sphere of radius \\(\\kappa=\\sqrt{d}\\). Combines TD-JEPA with an FB-CPR discriminator \\(D_\\omega\\) and auxiliary penalties (action rate, joint limits, foot tilt, slip), scaled adaptively by \\(w_T=\\operatorname{sg}(\\mathbb{E}[|q_T|])\\). (§III-A–B, §IV)",
+          "2. Unified zero-shot interfaces & spherical control | Freezes \\(\\phi, \\psi, \\pi_\\theta\\), and final \\(M_{\\mathrm{ref}}\\). Pose goals use \\(\\psi(s_g)\\), tracking averages the next 8 reference frames, and scalar rewards apply \\(\\mathrm{WR}_{M_{\\mathrm{ref}}}(40)\\) over 150,000 replay states—all mapped via \\(P_\\kappa(M_{\\mathrm{ref}}^{-1}\\bar{\\psi})\\). Supports SLERP prompt paths for continuous posture transitions and 6-round (96-rollout) spherical CEM few-shot prompt refinement. (§III-C–D, §IV-B)",
+          "3. Robustness & physical Unitree G1 deployment | Maintains lower velocity RMSE than UFO across all eight mass/inertia, friction, and 20/40 ms latency perturbations (0.124 vs. 0.211 m/s at 40 ms delay) while cutting RMS ankle torque by 18.3% and mean mechanical power by 30.7%. Deployed frozen at 50 Hz on a real Unitree G1 across 46 executions of 29 programs, achieving \\(6.50^\\circ\\) pose-goal error, \\(8.03^\\circ\\)–\\(8.21^\\circ\\) reach-and-lift tracking error, and 0.986/0.980/0.970 unaligned sim-to-real joint-angle correlations on squat, arm-raise, and reach motions. (§IV-A, §IV-D, Table II, Figs. 4, 6)",
+          "4. Evaluation boundaries & limitations | Primary benchmark uses the public UFO-192M checkpoint rather than a controlled FB-vs-TD-JEPA swap inside identical code/hyperparameters, and the shared 150k reward query pool comes from LatentBFM's replay buffer. Pose holding still fails in 30/300 trials and unaligned tracking MPJPE is 90.79 mm across 862 clips. Real-world tests use an uninstrumented overhead safety harness, heading feedback for walking-with-arms and tracking, exhibit left/right turn-rate asymmetry (+0.97 vs. -0.42 to -0.57 rad/s for \\(\\pm 0.80\\) rad/s commands), and lack vision, closed-loop prompt planning, or contact-rich object manipulation. (§IV, §IV-D, §VI)"
+        ]
+      }
     }
   ]
 }

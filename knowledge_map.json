@@ -3491,6 +3491,71 @@
         "zh": "依据库内卡片与随读讨论整理；关系说明为跨论文机制综合。",
         "en": "Synthesized from library cards and reading notes; cross-paper mechanism comparison."
       }
+    },
+    {
+      "source": "fb-learning-one-representation-to-optimize-all-rewards",
+      "target": "latentbfm-zero-shot-humanoid-control",
+      "type": "alternative",
+      "reason": {
+        "zh": "代表无奖励零样本 RL 的两条对偶路线：FB 对后继测度（状态占用分布）做低秩对比分解，把协方差逆 \\(\\mathrm{Cov}_B^{-1}\\) 隐式吸收进前向网络 \\(F\\) 并施加强正交约束；LatentBFM 回到后继特征（SF）纯特征预测路线，用双前向 TD-JEPA 防坍缩并放宽正交约束 1000 倍，再将矩阵求逆显式移至共享参考度规 \\(M_{\\mathrm{ref}}^{-1}\\) 的提示映射端。",
+        "en": "Two dual paradigms for reward-free zero-shot RL: FB performs low-rank contrastive factorization of successor measures, absorbing \\(\\mathrm{Cov}_B^{-1}\\) into \\(F\\) under heavy orthonormality; LatentBFM returns to pure successor-feature (SF) prediction via dual-forward TD-JEPA with 1000× weaker orthonormality and moves inversion explicitly into the shared prompt metric \\(M_{\\mathrm{ref}}^{-1}\\)."
+      },
+      "basis": {
+        "zh": "LatentBFM §I、§II-B、§III-A 直接引用 FB [30, 31]，明确以 TD-JEPA 潜特征预测替代 FB 对比式后继测度分解。",
+        "en": "LatentBFM §I, §II-B, and §III-A directly cite FB [30, 31] and explicitly replace contrastive successor-measure factorization with TD-JEPA latent feature prediction."
+      }
+    },
+    {
+      "source": "metamotivo-fb-cpr",
+      "target": "latentbfm-zero-shot-humanoid-control",
+      "type": "component",
+      "reason": {
+        "zh": "LatentBFM 直接保留 Meta Motivo（FB-CPR）的在线条件策略正则（CPR）判别器动作先验、相同形式的批内正交正则（权重由 \\(\\eta=100\\) 降至 \\(\\eta=0.1\\)）及三类零样本提示范式，仅将底层 FB 表征替换为非对称双前向 TD-JEPA 与共享度规 \\(M_{\\mathrm{ref}}\\)。",
+        "en": "LatentBFM retains Meta Motivo's (FB-CPR) online conditional policy regularization (CPR) motion prior, the exact batch orthonormality regularizer form (weakened from \\(\\eta=100\\) to \\(\\eta=0.1\\)), and its unified prompting paradigm, replacing the FB backbone with asymmetric dual-forward TD-JEPA and shared \\(M_{\\mathrm{ref}}\\)."
+      },
+      "basis": {
+        "zh": "LatentBFM §I、§II-B、§III-A–B 直接引用 FB-CPR [29]，明确沿用其在线 CPR 动作先验与批正交项形式。",
+        "en": "LatentBFM §I, §II-B, and §III-A–B directly cite FB-CPR [29] and explicitly retain its online CPR motion prior and batch orthonormality regularizer."
+      }
+    },
+    {
+      "source": "bfm-zero-humanoid-control",
+      "target": "latentbfm-zero-shot-humanoid-control",
+      "type": "alternative",
+      "reason": {
+        "zh": "两者均面向真实 Unitree G1 的 50 Hz 零样本全身控制并共享 CPR、物理辅助惩罚及三类提示接口；BFM-Zero 基于 FB 表征构建，LatentBFM 将其底座换为非对称双前向 TD-JEPA 与共享参考度规 \\(M_{\\mathrm{ref}}\\)。",
+        "en": "Both target 50 Hz zero-shot whole-body control on a physical Unitree G1 with CPR, auxiliary physical penalties, and unified pose/tracking/reward interfaces; BFM-Zero builds on FB, whereas LatentBFM replaces FB with asymmetric dual-forward TD-JEPA and shared \\(M_{\\mathrm{ref}}\\)."
+      },
+      "basis": {
+        "zh": "LatentBFM §I、§II-B、§III-B 直接引用 BFM-Zero [16]，沿用其零样本定义、CPR 与辅助惩罚设置并作为 FB 路线人形基座对照。",
+        "en": "LatentBFM §I, §II-B, and §III-B directly cite BFM-Zero [16], adopting its zero-shot definition, CPR, and auxiliary penalties while contrasting its FB backbone."
+      }
+    },
+    {
+      "source": "ufo-unsupervised-humanoid-control",
+      "target": "latentbfm-zero-shot-humanoid-control",
+      "type": "contrast",
+      "reason": {
+        "zh": "LatentBFM 以 UFO-192M（开源 FB-CPR G1 预训练权重）为主要评测基线，在更少 LAFAN1 动作（32 对 40）上系统对照了定姿、跟踪、42 项技能奖励、深蹲球面插值、动力学扰动与线性物理探针，直观量化松绑正交约束与共享度规读出的收益。",
+        "en": "LatentBFM benchmarks primarily against UFO-192M (an open FB-CPR G1 checkpoint) across pose goals, tracking, 42-skill rewards, SLERP squat range, dynamics perturbations, and linear physical probes using fewer LAFAN1 motions (32 vs. 40)."
+      },
+      "basis": {
+        "zh": "LatentBFM §I、§II-B、§IV-A–C 引用 UFO [26, 36] 并在 Table I–II、Fig. 3 与 Fig. 5 中全程以 UFO-192M 为主对照。",
+        "en": "LatentBFM §I, §II-B, and §IV-A–C cite UFO [26, 36] and directly benchmark against UFO-192M in Tables I–II and Figs. 3 and 5."
+      }
+    },
+    {
+      "source": "bejepa-goal-conditioned-behavior-world-model",
+      "target": "latentbfm-zero-shot-humanoid-control",
+      "type": "contrast",
+      "reason": {
+        "zh": "两者都将 JEPA 潜特征预测与后继特征引入人形全身控制：BeJEPA 共享单一编码器联合学习单步动力学与目标条件后继预测（供在线目标规划）；LatentBFM 拆分为不共享的本体与特权双编码器做交叉双前向预测，并用共享参考度规 \\(M_{\\mathrm{ref}}\\) 闭式统一三类零样本接口。",
+        "en": "Both bring JEPA latent prediction and successor features to humanoid control: BeJEPA shares one encoder across one-step dynamics and goal-conditioned successor prediction for planning, whereas LatentBFM splits proprioceptive and privileged encoders with dual-forward cross-prediction and aligns all three zero-shot interfaces via shared \\(M_{\\mathrm{ref}}\\)."
+      },
+      "basis": {
+        "zh": "LatentBFM §II-C 直接引用 BeJEPA [37] 并明确区分二者在共享编码器与非对称双前向设计上的差异。",
+        "en": "LatentBFM §II-C directly cites BeJEPA [37] and explicitly contrasts its shared-encoder design with LatentBFM's asymmetric dual-forward encoders."
+      }
     }
   ],
   "contexts": [
