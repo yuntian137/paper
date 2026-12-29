@@ -3556,6 +3556,19 @@
         "zh": "LatentBFM §II-C 直接引用 BeJEPA [37] 并明确区分二者在共享编码器与非对称双前向设计上的差异。",
         "en": "LatentBFM §II-C directly cites BeJEPA [37] and explicitly contrasts its shared-encoder design with LatentBFM's asymmetric dual-forward encoders."
       }
+    },
+    {
+      "source": "supermimic-differentiable-world-model",
+      "target": "mimicnow-world-model-curricula",
+      "type": "extends",
+      "reason": {
+        "zh": "MimicNow 直接沿用 SuperMimic 的在线可微世界模型与 32 步 BPTT 骨架，针对长尾失败随种子变化与自碰撞附近梯度失真两大瓶颈，新增全库 28.9 s 世界模型筛查、仿真器 Thompson Sampling、携带状态重置、精确左右镜像等变与离线 SDF 可靠域余量屏障，将 BONES-SEED 零失败算力从 19.6 GPU-h 降至单卡 15 分钟（0.25 GPU-h，78.4 倍减少）。",
+        "en": "MimicNow builds directly on SuperMimic's online differentiable world model and 32-step BPTT loop, adding 28.9 s full-library world-model screening, simulator-driven Thompson sampling, carried-state resets, exact reflection equivariance, and an offline SDF reliable-region barrier to reduce BONES-SEED zero-failure compute from 19.6 GPU-h to 0.25 GPU-h (15 min on one GPU, 78.4× fewer GPU-hours)."
+      },
+      "basis": {
+        "zh": "MimicNow §I、§III–V 全程以 SuperMimic [17] 为骨架与主对照，在同库 129,514 条 BONES-SEED 动作与自碰撞评测标准下给出系统消融与梯度诊断。",
+        "en": "MimicNow §I and §III–V explicitly build on and benchmark against SuperMimic [17] under the same 129,514-clip BONES-SEED library and self-collision evaluation protocol."
+      }
     }
   ],
   "contexts": [

@@ -10632,6 +10632,90 @@
           "4. Evaluation boundaries & limitations | Primary benchmark uses the public UFO-192M checkpoint rather than a controlled FB-vs-TD-JEPA swap inside identical code/hyperparameters, and the shared 150k reward query pool comes from LatentBFM's replay buffer. Pose holding still fails in 30/300 trials and unaligned tracking MPJPE is 90.79 mm across 862 clips. Real-world tests use an uninstrumented overhead safety harness, heading feedback for walking-with-arms and tracking, exhibit left/right turn-rate asymmetry (+0.97 vs. -0.42 to -0.57 rad/s for \\(\\pm 0.80\\) rad/s commands), and lack vision, closed-loop prompt planning, or contact-rich object manipulation. (§IV, §IV-D, §VI)"
         ]
       }
+    },
+    {
+      "id": "mimicnow-world-model-curricula",
+      "aliases": [
+        "MimicNow"
+      ],
+      "categories": [
+        "k1-tracking",
+        "k5-fidelity",
+        "k5-decision",
+        "k2-constraints"
+      ],
+      "contexts": [
+        "locomotion",
+        "sim2real",
+        "vla-world-model"
+      ],
+      "pdf": "https://arxiv.org/pdf/2612.39768v1",
+      "project": "https://mimicnow.github.io",
+      "arxiv": "https://arxiv.org/abs/2612.39768v1",
+      "year": "2026",
+      "venue": "arXiv:2612.39768v1",
+      "zh": {
+        "title": "MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula",
+        "authors": "Yen-Jen Wang, Shuying Deng, Haozhe Jiang, S. Shankar Sastry, Haozhi Qi, Pieter Abbeel",
+        "institutions": "University of California, Berkeley；University of Chicago",
+        "status": "全文已精读",
+        "takeaway": "在 SuperMimic 的在线可微世界模型与 BPTT 骨架上，用同一世界模型做全库 28.9 s 高召回筛查（配仿真器 Thompson Sampling、携带漂移状态重置与精确左右镜像等变）定向清零长尾失败，并以离线 SDF 几何余量屏障在自碰撞发生前将想象更新留在世界模型梯度可靠域内。",
+        "tags": [
+          "MimicNow",
+          "Differentiable World Model",
+          "World-Model Curriculum",
+          "Thompson Sampling",
+          "Reliable-Region Barrier",
+          "BPTT",
+          "Reflection Equivariance",
+          "Motion Tracking",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "大规模人形全身动作跟踪在开启物理自碰撞时，实现全库零失败仍高度昂贵（如 SuperMimic 需双 H100 训练 9.8 小时、19.6 GPU-h），而 15 分钟级快速基线仍平均残留 18–496 条长尾失败。MimicNow 指出两大瓶颈在于长尾失败随随机种子高度变化（跨 seed 重合率近乎为零）且世界模型在自碰撞附近的动作响应与闭环 BPTT 梯度严重失真；为此提出世界模型引导课程（周期性全库快速筛查 + 仿真器驱动 Thompson Sampling + 携带状态重置 + 精确左右镜像等变）与基于机器人碰撞几何的可靠域余量屏障。在单张 RTX 5090 的 15 分钟预算下，MimicNow 在 129,514 条 BONES-SEED 动作上实现 10/10 次运行零失败（较 SuperMimic 减少 78.4 倍 GPU-h，均值回报 \\(\\bar{R}=0.954\\)），全库自碰撞步数减少 57 倍，并零样本部署至真实 Unitree G1 完成多项动态与恢复动作。",
+        "innovations": [
+          "世界模型引导的闭环长尾课程：策略稳定后每 \\(\\ge 60\\) s 冻结 \\((\\pi_\\theta, f_\\phi)\\) 在世界模型内并行筛查全库 159,040 个滑窗（单次 28.9 s，较物理全库评测 314.5 s 快 10 倍以上；首轮标出 12.6% 片段即达到 97% 失败召回率），再用仿真器结果驱动的 Beta Thompson Sampling 快速降权约 99.6% 假阳性并聚焦反复真摔片段；去掉筛查将时间还给训练反而使失败数升至 18.8 条。（§IV-A、§V-B–C、Table I & XIV）",
+          "携带状态重置与精确左右镜像等变：用 \\(2^{17}\\) 哈希表缓存真实闭环 rollout 在 1 s 边界的物理状态与上一动作，复训中段失败时保留前序累积漂移而非从参考姿态清零重置（消融 10/10 降至 3/5）；策略输出层采用群平均 \\(\\pi_\\theta(o,g)=\\tfrac{1}{2}(\\tilde{\\pi}_\\theta(o,g)+\\sigma(\\tilde{\\pi}_\\theta(\\sigma(o),\\sigma(g))))\\) 保证严格等变（fp32 误差 \\(\\le 9.5\\times 10^{-7}\\)），消除软对称损失下的单侧长尾失败。（§IV-A、§V-B、Table VI）",
+          "可靠域几何屏障（Reliable-Region Barrier）：量化揭示世界模型在自碰撞时一步误差升高 2.35 倍，且 32 步闭环 BPTT 梯度余弦相似度从腿距 \\(d>5\\) cm 的 0.600 单调跌至 \\(1<d\\le 5\\) cm 的 0.419 与碰撞时的 0.272；利用离线预训练的轻量 SDF 网络（LegGapNet 310k、BodyGapNet 737k，单次 run 仅增耗时 ~10 s / 1.1%）在想象奖励中提前惩罚双腿 \\(<5\\) cm（10× 权重）与全身 \\(<1\\) cm 间隙，使全库自碰撞步数减少 57 倍（13.75%→0.24%，局部 MPJPE 仅增 2.0 mm），且去掉屏障失败数立刻回升至 17.2 条。（§IV-B、§V-B–C、Fig. 4 & 7、Table IX & XVI）"
+        ],
+        "implementation": [
+          "1. 仿真与世界模型骨架 | 在 MuJoCo Warp（via Newton，50 Hz，4 子步，开启 Unitree G1 自碰撞）中运行 4,320 并行环境（4,064 训练环境 + 256 局部探索环境），带 33 维动力学随机化（摩擦、关节零偏、躯干质心偏移）；总可训练参数 18.47M，沿用 SuperMimic 的 3×2048 世界模型（8 步自回归拟合）与 [2048,1024,512,256] Actor 编码/解码器，改用参考 PD 先验残差动作、Twin Critics（\\(\\min(V_1,V_2)\\)）与 SOAP 优化器，300 s 后维护半衰期 150 步的 EMA 策略导出评估。（Appendix A、Table VI）",
+          "2. 课程、屏障与初始帧修正 | 900 s 预算内包含 4–5 轮全库筛查（占总时长 16.0%）与约 5,030 次更新；重置按 60% 活跃复训池、20% 逆向课程、20% k-means 簇均匀混合；离线 SDF 屏障仅施加于 Actor 的 32 步想象回报（\\(\\hat{r}_{t+k}-c_V(\\hat{q}_{t+k})\\)），不修改 Critic 目标与评测标准。对 305 条（0.24%，含 231 条初始腿部穿模）起始间隙 \\(<1\\) cm 的动作做 12 步 Gauss-Newton 初始姿态微调 \\(P_{\\mathrm{init}}\\)（中位最大关节改变量 \\(2.33^\\circ\\)）；评测关闭 \\(P_{\\mathrm{init}}\\) 在其余 129,283 条非穿模动作上仍保持 10/10 零失败。（§V-B、Appendix A–C、Table XI & XIII）",
+          "3. 可靠性诊断与真机部署 | 交叉评估 8.5–15 min 检查点表明，因策略共享同一套参考动作目标，策略分布漂移对世界模型 8 步误差影响极小（固定 8.5 min 模型误差维持 0.681–0.685），而持续拟合模型使误差下降 31%（0.685→0.474）。单条 15 分钟策略以 50 Hz 零样本部署于真实 Unitree G1，完成 Stand Up、Backward Duck Walk、Criss-Cross Step、Dance、Tennis Swing、Flip 360 Hero Landing 与室外跑动空翻。（§V-C–D、Fig. 1 & 7–8、Table XVII）",
+          "4. 局限与适用边界 | 可靠域屏障依赖已知且固定的机器人自碰撞几何，迁移至未知外部物体或非结构化地形需感知条件化的间隙估计；涉及主动肢体接触（如鼓掌、抱持）的动作需按连杆对选择性放宽屏障；四个测试的 Dyna/MBPO 风格 TD3 对照在 15 分钟预算内均未收敛。（§VI、Appendix F、Table XVIII）"
+        ]
+      },
+      "en": {
+        "title": "MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula",
+        "authors": "Yen-Jen Wang, Shuying Deng, Haozhe Jiang, S. Shankar Sastry, Haozhi Qi, Pieter Abbeel",
+        "institutions": "University of California, Berkeley; University of Chicago",
+        "status": "Full paper reviewed",
+        "takeaway": "Builds on SuperMimic's online differentiable world model and BPTT backbone by reusing the same world model for 28.9 s full-library high-recall screening (paired with simulator-driven Thompson sampling, carried-state resets, and exact reflection equivariance) to eliminate tail failures, while an offline SDF clearance barrier keeps imagined policy updates inside the model's reliable gradient region before self-contact.",
+        "tags": [
+          "MimicNow",
+          "Differentiable World Model",
+          "World-Model Curriculum",
+          "Thompson Sampling",
+          "Reliable-Region Barrier",
+          "BPTT",
+          "Reflection Equivariance",
+          "Motion Tracking",
+          "Unitree G1",
+          "Sim-to-Real"
+        ],
+        "mainContent": "Achieving zero-failure coverage across large humanoid motion libraries with physical self-collisions enabled remains costly (SuperMimic requires 19.6 GPU-hours on 2×H100), whereas prior 15-minute trackers still leave 18 to 496 failed clips on average. MimicNow identifies two bottlenecks: remaining tail failures vary almost completely across random seeds, and learned world-model action-response and closed-loop BPTT gradients degrade sharply near self-contact. It addresses both via a world-model-guided curriculum (periodic full-library screening, simulator-driven Thompson sampling, carried-state resets, and exact left-right reflection equivariance) and a geometry-based reliable-region clearance barrier. Across ten 15-minute runs on one RTX 5090, MimicNow achieves 0/129,514 simulated failures on BONES-SEED (78.4× fewer GPU-hours than SuperMimic; mean return \\(\\bar{R}=0.954\\)), cuts self-contact steps by 57×, and transfers zero-shot to a physical Unitree G1 across dynamic and recovery motions.",
+        "innovations": [
+          "World-model-guided tail curriculum: periodically freezes \\((\\pi_\\theta, f_\\phi)\\) every \\(\\ge 60\\) s after stabilization to roll out all 159,040 sliding windows in the world model (28.9 s per pass, >10× faster than 314.5 s physics evaluation; 97% failure recall when flagging 12.6% of clips at Round 1), paired with simulator-driven Beta Thompson sampling to downweight ~99.6% false positives and focus practice on recurring true failures; disabling screening for 30% more training iterations raises failures to 18.8. (§IV-A, §V-B–C, Tables I & XIV)",
+          "Carried-state resets & exact reflection equivariance: caches closed-loop simulator states and previous actions at 1 s boundaries in a \\(2^{17}\\)-slot hash table so mid-clip rehearsals preserve accumulated physical drift instead of erasing it via reference resets (ablation drops 10/10 to 3/5 zero-fail); group-averaging the policy output \\(\\pi_\\theta(o,g)=\\tfrac{1}{2}(\\tilde{\\pi}_\\theta(o,g)+\\sigma(\\tilde{\\pi}_\\theta(\\sigma(o),\\sigma(g))))\\) enforces exact left-right equivariance (fp32 error \\(\\le 9.5\\times 10^{-7}\\)) and removes one-sided mirror failures left by soft symmetry losses. (§IV-A, §V-B, Table VI)",
+          "Reliable-region clearance barrier: diagnostics show one-step world-model error rises 2.35× at self-contact while 32-step closed-loop BPTT gradient cosine drops monotonically from 0.600 (\\(d>5\\) cm) to 0.419 (\\(1<d\\le 5\\) cm) and 0.272 (\\(d\\le 0\\)); two offline-pretrained SDF networks (LegGapNet 310k, BodyGapNet 737k; ~10 s or 1.1% runtime overhead) penalize \\(<5\\) cm cross-leg clearance (10× weight) and \\(<1\\) cm general-body clearance before contact, reducing full-library self-contact steps by 57× (13.75%→0.24% at +2.0 mm local MPJPE), whereas removing the barrier raises failures to 17.2. (§IV-B, §V-B–C, Figs. 4 & 7, Tables IX & XVI)"
+        ],
+        "implementation": [
+          "1. Simulation & world-model backbone | Runs 4,320 parallel MuJoCo Warp (via Newton) environments at 50 Hz (4 substeps, Unitree G1 self-collisions enabled: 4,064 training + 256 local-search envs) with 33D dynamics randomization (friction, joint offsets, torso CoM). Total trainable parameters are 18.47M, retaining SuperMimic's 3×2048 world model (8-step autoregressive fitting) and [2048,1024,512,256] actor encoder/decoder, upgraded with reference-PD residual actions, twin critics (\\(\\min(V_1,V_2)\\)), SOAP optimization, and EMA actor weights (150-update half-life after 300 s) for evaluation. (Appendix A, Table VI)",
+          "2. Curriculum, barrier & initial-pose adjustment | A 900 s run completes 4–5 screening rounds (16.0% wall-clock) and ~5,030 updates, mixing simulator resets as 60% active review pool, 20% reverse curriculum, and 20% uniform over 1,024 k-means clusters; the clearance barrier modifies only the 32-step actor imagination reward (\\(\\hat{r}_{t+k}-c_V(\\hat{q}_{t+k})\\)), leaving critic targets and evaluation metrics untouched. For 305 clips (0.24%, including all 231 initially overlapping leg poses) with initial leg gap \\(<1\\) cm, 12 Gauss-Newton steps adjust only the initial pose \\(P_{\\mathrm{init}}\\) (median max joint shift \\(2.33^\\circ\\)); disabling \\(P_{\\mathrm{init}}\\) at evaluation still yields 10/10 zero failures across all 129,283 non-overlapping clips. (§V-B, Appendices A–C, Tables XI & XIII)",
+          "3. Reliability diagnostics & real-robot deployment | Cross-evaluating 8.5–15 min checkpoints shows policy distribution shift has negligible impact on a fixed 8.5 min world model (8-step RMS 0.681–0.685) because all checkpoints track the same reference motions, while continued model training cuts error by 31% (0.685→0.474). A single 15-minute policy deploys zero-shot at 50 Hz on a physical Unitree G1 across Stand Up, Backward Duck Walk, Criss-Cross Step, Dance, Tennis Swing, Flip 360 Hero Landing, and an outdoor running flip. (§V-C–D, Figs. 1 & 7–8, Table XVII)",
+          "4. Limitations & scope | The reliable-region barrier relies on known, fixed robot self-collision geometry, so unknown external objects or unstructured terrain will require perception-conditioned clearance estimates; intentional limb-to-limb contact motions require selectively relaxing the penalty per link pair; four tested Dyna/MBPO-style TD3 variants fail to converge within the 15-minute budget. (§VI, Appendix F, Table XVIII)"
+        ]
+      }
     }
   ]
 }
