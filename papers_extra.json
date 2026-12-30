@@ -10791,6 +10791,86 @@
           "3. Limitations & internal discrepancies | Section 4 omits an ablation directly comparing hard gating \\(\\zeta\\) against the naive Lagrangian objective (Eq. 14), and Section 5 notes potential non-smoothness from the hard indicator; all tasks assume dense continuous signed margins \\(\\ell(x)\\) rather than sparse \\(\\{0,1\\}\\) costs and are evaluated only in 2D/MuJoCo velocity simulations. Minor text-appendix inconsistencies also appear (unused calibration parameters in Algorithm 1 header, single-step wording in Eq. 13 vs. 10 intervals in Table 2, max double-Q in Section 3.1 vs. min in Appendix C.2)."
         ]
       }
+    },
+    {
+      "id": "fmp-flow-matching-motion-prior",
+      "aliases": [
+        "FMP",
+        "Flow-Matching Motion Prior"
+      ],
+      "categories": [
+        "k1-style",
+        "k1-generative"
+      ],
+      "contexts": [
+        "locomotion",
+        "loco-manipulation",
+        "sim2real",
+        "imitation-teleop"
+      ],
+      "pdf": "https://arxiv.org/pdf/2611.38630",
+      "project": "https://fmp-humanoid.github.io/",
+      "arxiv": "https://arxiv.org/abs/2611.38630",
+      "year": "2026",
+      "venue": "arXiv:2611.38630",
+      "zh": {
+        "title": "FMP: Flow-Matching Motion Prior for Humanoid Control",
+        "authors": "Jin Cheng, Fatemeh Zargarbashi, Yijiang Huang, Taerim Yoon, Stelian Coros",
+        "institutions": "ETH Zurich",
+        "status": "全文已精读",
+        "takeaway": "把预训练任务条件化流匹配模型冻结为短窗动作投影器：每步对策略近期动作部分加噪并经 4 步流积分投影到条件人类动作子流形，生成无需片段对齐、可按身体部位裁剪的显式参考窗来计算风格与时机奖励，部署期完全卸除先验。",
+        "tags": [
+          "FMP",
+          "Motion Prior",
+          "Flow Matching",
+          "SDEdit Projection",
+          "Multi-Critic PPO",
+          "Humanoid Control",
+          "Sim-to-Real",
+          "Unitree G1"
+        ],
+        "mainContent": "针对人形全身技能中结果导向或瞬时接触奖励无法约束中间过程、传统跟踪受限于片段选择与时间对齐、AMP 不可冻结复用且 SMP 缺乏单一显式物理参考轨迹的问题，FMP 离线预训练并冻结一个带任务上下文 \\(c_t\\) 的轻量流匹配模型 \\(v_\\theta\\)。在 RL 训练的每个控制步，方法将策略最近 0.2 s 动作窗 \\(x_t^1\\) 按投影时间 \\(\\tau_s\\) 混入回合固定噪声并沿条件速度场做 4 步欧拉积分，投影出显式参考窗 \\(\\hat{x}_t\\)，以 6 个物理特征组的归一化残差乘积构造风格奖励。在 Unitree G1 仿真与零样本真机上覆盖行走、14 风格切换行走、搬箱子与网球四类任务：条件化 FMP 在稀疏接触的网球任务中使单个策略同时学会正反手击球（击中率 0.81，纯任务奖励 0.08、无条件 FMP 0.07），搬箱子放置率由 43% 提至 83%，并支持跨任务冻结复用与不重训先验的局部肢体风格裁剪，部署期无需参考动作与先验网络。",
+        "innovations": [
+          "SDEdit 式短窗流形投影与显式局部参考奖励：对策略近期 10 帧窗口 \\(x_t^1\\) 在 \\(\\tau_s\\in[0.4,0.8]\\) 注入回合内固定噪声 \\(\\epsilon\\)，经 \\(N=4\\) 步欧拉积分沿冻结流场 \\(v_\\theta(\\cdot,\\tau,c_t)\\) 投影到单条显式参考窗 \\(\\hat{x}_t\\)，再按 6 组物理特征的冻结滑动均值归一化残差计算 \\(r_t^{\\mathrm{style}}=\\prod_g\\exp(-\\kappa w_g e_{g,t}/\\bar{e})\\)，兼得冻结跨任务复用与按部位权重 \\(w_g\\) 裁剪能力。（§IV-C, §V-E, Eqs. 5–8, Table V）",
+          "实时连续任务上下文条件化 \\(c_t\\)：将触球点、出球方向与触球倒计时（网球 \\(\\mathbb{R}^7\\)）或箱子与目标相对位置（搬箱子 \\(\\mathbb{R}^5\\)）直接注入速度场，使先验在触球或抓放发生前即提供符合时机的条件子流形 \\(p(x\\mid c_t)\\) 引导，同时复用该先验进行条件化初始状态生成（GSI）。（§IV-D–E, §V-D, Tables II–III）",
+          "揭示与 SMP 的统一关系及多步去模糊收益：Appendix C 指出 SMP 的单步噪声预测误差等价于跟踪单步条件均值估计（对应本文 \\(N=1\\)），在多模态下易产生平均模糊；将流积分增至 \\(N=4\\) 至 8 步可将网球正反手模态不平衡度从 0.65 降至 0.30。（§IV-F, §V-F3, Fig. 10c, Appendix C）"
+        ],
+        "implementation": [
+          "1. 运动表示与流匹配先验 | 50 Hz 下 10 帧（0.2 s）窗口共 59 维特征（根位置 3、根 6D 朝向 6、29 关节角、双脚/躯干/双手腕相对位置 15、根线/角速度各 3），统一变换到尾帧水平朝向坐标系并按 1%–99% 分位数仿射归一化至 \\([-1,1]\\)；速度场 \\(v_\\theta\\) 为约 0.7M 参数的 2 层 4 头 Transformer（token 宽 128、AdaLN 注入流时间与条件），以 \\(L_1\\) 流匹配损失训练后彻底冻结。（§IV-A–B, Appendix B）",
+          "2. 奖励组合与多 Critic PPO | 4096 并行 MuJoCo Warp（mjlab）环境训练 29 DoF Unitree G1。行走类稠密任务用乘法门控 \\(r_t=r_t^{\\mathrm{task}}(\\beta+(1-\\beta)r_t^{\\mathrm{style}})r_t^{\\mathrm{reg}}\\)；搬箱子与网球等稀疏/多阶段任务用 Multi-Critic，分别为任务、动作正则、风格通道配独立价值网络并各自标准化 GAE 优势后再按 \\(\\lambda_i\\) 加权合并更新单一 MLP 策略。（§IV-E1, §V-B, Table I, Appendix D–E）",
+          "3. 网球视频手腕修正与两阶段仿真 | 从 CalTennis 单目视频经 GVHMR+GMR 重建 500 拍（24 min），在标注触球帧 \\(t_c\\) 优化右手腕 3 自由度使拍面法向对齐水平挥拍速度并放平拍身，以两端一二阶导为零的五次多项式平滑融入整段挥拍以保持触球瞬时腕速不变；网球训练先在 200 Hz 解析碰撞模型收敛，再于 2 kHz 物理接触下微调。（Appendix A-D1, E-E5）",
+          "4. 真机部署与边界 | 策略仅观测本体感知历史与任务指令，零样本部署于 Unitree G1 且完全卸除先验与参考数据；但网球与搬箱子的外部物体状态及无旋转球体弹道预测依赖室内动捕系统，\\(\\tau_s\\) 需按任务调参，策略自身投影的自强化仍导致 Table II 三个种子中有 1 个几乎坍缩为单用正手，搬箱子越出数据 0.5%–99.5% 分位数需硬终止兜底。（§V-G, §VI, Appendix E-D4, F-D）"
+        ]
+      },
+      "en": {
+        "title": "FMP: Flow-Matching Motion Prior for Humanoid Control",
+        "authors": "Jin Cheng, Fatemeh Zargarbashi, Yijiang Huang, Taerim Yoon, Stelian Coros",
+        "institutions": "ETH Zurich",
+        "status": "Full paper reviewed",
+        "takeaway": "Freeze a pretrained task-conditioned flow-matching model as a short-window motion projector: partially noise the policy's recent window and integrate 4 Euler steps onto the context-appropriate human motion sub-manifold to obtain an explicit, body-part-maskable tracking reference during RL, then drop the prior completely at deployment.",
+        "tags": [
+          "FMP",
+          "Motion Prior",
+          "Flow Matching",
+          "SDEdit Projection",
+          "Multi-Critic PPO",
+          "Humanoid Control",
+          "Sim-to-Real",
+          "Unitree G1"
+        ],
+        "mainContent": "Outcome-defined or brief-contact rewards in humanoid whole-body RL leave intermediate movements unspecified, while reference tracking requires clip selection and time alignment, AMP cannot be frozen and reused across tasks, and SMP lacks a single explicit physical reference trajectory. FMP pretrains and freezes a lightweight task-conditioned flow-matching model \\(v_\\theta\\) on 0.2 s motion windows; at every RL step, it blends the policy's recent window \\(x_t^1\\) with episode-fixed noise at projection time \\(\\tau_s\\) and integrates 4 Euler steps along \\(v_\\theta(\\cdot,\\tau,c_t)\\) to project an explicit reference \\(\\hat{x}_t\\), computing a product-of-kernels style reward over 6 normalized physical feature groups. Evaluated in simulation and zero-shot on a Unitree G1 across locomotion, 14-style walking, box carrying, and tennis, conditional FMP enables a single policy to learn both forehand and backhand strokes from sparse contact rewards (0.81 strike rate vs. 0.08 task-only and 0.07 unconditional FMP), raises box placement from 43% to 83%, supports frozen cross-task reuse and body-part-restricted style rewards without retraining the prior, and removes both reference clips and the prior at deployment.",
+        "innovations": [
+          "SDEdit-style short-window manifold projection into an explicit reference reward: blends the policy's last 10 frames \\(x_t^1\\) with episode-fixed noise \\(\\epsilon\\) at \\(\\tau_s\\in[0.4,0.8]\\) and runs \\(N=4\\) Euler steps of the frozen velocity field \\(v_\\theta(\\cdot,\\tau,c_t)\\) to produce an explicit window \\(\\hat{x}_t\\), scored via \\(r_t^{\\mathrm{style}}=\\prod_g\\exp(-\\kappa w_g e_{g,t}/\\bar{e})\\) with a frozen running error scale \\(\\bar{e}\\), enabling both cross-task frozen reuse and zero-retraining body-part masking via \\(w_g\\). (§IV-C, §V-E, Eqs. 5–8, Table V)",
+          "Per-step continuous task conditioning \\(c_t\\): feeds real-time physical context—contact point, outgoing direction, and time-to-contact in tennis (\\(\\mathbb{R}^7\\)) or relative box and goal positions in carrying (\\(\\mathbb{R}^5\\))—directly into \\(v_\\theta\\), steering motion onto the context-appropriate sub-manifold \\(p(x\\mid c_t)\\) well before sparse contact events while also powering conditional Generative State Initialization (GSI). (§IV-D–E, §V-D, Tables II–III)",
+          "Unified view with SMP and multi-step mode preservation: Appendix C shows that SMP's one-step noise-prediction reward is algebraically equivalent to tracking one-step conditional mean estimates (corresponding to \\(N=1\\)), which can blur multimodal motions; integrating \\(N=4\\) to 8 flow steps lands on a single coherent trajectory and cuts tennis forehand/backhand imbalance from 0.65 to 0.30. (§IV-F, §V-F3, Fig. 10c, Appendix C)"
+        ],
+        "implementation": [
+          "1. Motion representation & flow-matching prior | Uses 10-frame (0.2 s) windows at 50 Hz with 59D per-frame features (root pos 3, 6D root ori 6, 29 joint angles, root-relative feet/torso/wrists 15, root lin/ang vel 3+3), canonicalized to the last frame's horizontal heading and affinely normalized to \\([-1,1]\\) via 1st–99th percentiles. The frozen prior \\(v_\\theta\\) is a ~0.7M-parameter 2-block, 4-head Transformer (width 128, AdaLN time+condition injection) trained with an \\(L_1\\) linear flow-matching objective. (§IV-A–B, Appendix B)",
+          "2. Reward combination & multi-critic PPO | Trained in 4096 parallel MuJoCo Warp (mjlab) environments on a 29-DoF Unitree G1. Dense locomotion uses multiplicative gating \\(r_t=r_t^{\\mathrm{task}}(\\beta+(1-\\beta)r_t^{\\mathrm{style}})r_t^{\\mathrm{reg}}\\); sparse/multi-stage box carrying and tennis use Multi-Critic PPO with separate value networks for task, action-regularization, and style channels whose GAE advantages are standardized per channel before weighted summation. (§IV-E1, §V-B, Table I, Appendices D–E)",
+          "3. Tennis wrist correction & two-stage physics | Reconstructs 500 strokes (24 min) from monocular CalTennis videos via GVHMR+GMR, optimizes the 3 right-wrist DoFs at the annotated contact frame \\(t_c\\) to align the string-bed normal with horizontal racket velocity and level the racket, and blends the offset via a quintic polynomial with zero first/second boundary derivatives so contact wrist velocity is preserved. Tennis trains at 200 Hz with analytical impact first, then fine-tunes at 2 kHz with simulated ball-racket contact. (Appendices A-D1, E-E5)",
+          "4. Hardware deployment & boundaries | Policies observe only proprioceptive history and task commands and transfer zero-shot to the Unitree G1 with no prior or reference at runtime. Limitations include reliance on external motion capture and a spin-free ball flight model for object state, per-task tuning of \\(\\tau_s\\), residual mode collapse from self-reinforcing projection (1 of 3 seeds in Table II collapses mostly to forehands), and percentile-based out-of-distribution termination bounds in box carrying. (§V-G, §VI, Appendices E-D4, F-D)"
+        ]
+      }
     }
   ]
 }
