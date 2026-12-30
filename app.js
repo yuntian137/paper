@@ -51,6 +51,14 @@ const uiText = {
     stagePartial: "部分已读",
     stageSummarized: "已整理",
     paperCollection: "论文集",
+    guestbook: "星际留言板",
+    visitors: "访客",
+    views: "浏览",
+    guestbookIntro: "欢迎来聊聊你的想法。可以匿名留言，也可以通过 GitHub 登录。留言审核后公开展示，请勿填写敏感信息。",
+    guestbookPending: "留言板还在准备中，暂未开放留言。",
+    guestbookLoading: "正在加载留言…",
+    communityError: "暂时无法连接，请稍后重试。",
+    reactions: ["喜欢", "有启发", "想精读"],
     readingNotes: "阅读笔记",
     viewNotes: "查看笔记",
     hasPersonalNote: "含个人复习笔记",
@@ -154,6 +162,14 @@ const uiText = {
     stagePartial: "Partly reviewed",
     stageSummarized: "Summarized",
     paperCollection: "Paper collection",
+    guestbook: "Guestbook",
+    visitors: "visitors",
+    views: "views",
+    guestbookIntro: "Share a thought anonymously or sign in with GitHub. Messages are public after moderation. Please leave out sensitive information.",
+    guestbookPending: "The guestbook is not open yet.",
+    guestbookLoading: "Loading messages…",
+    communityError: "Unable to connect. Please try again later.",
+    reactions: ["Like", "Insightful", "Want to read"],
     readingNotes: "Reading notes",
     viewNotes: "Read notes",
     hasPersonalNote: "Includes personal notes",
@@ -4365,7 +4381,11 @@ const state = {
   },
 };
 
+// Public Waline origin only. Keep database and login secrets on the server.
+const walineServer = "https://paper-guestbook.vercel.app";
+const walineAssets = "https://cdn.jsdelivr.net/npm/@waline/client@3.18.0/dist";
 const nodes = {
+  guestbook: document.querySelector("#guestbook"),
   html: document.documentElement,
   body: document.body,
   motionToggle: document.querySelector("#motion-toggle"),
@@ -4435,7 +4455,7 @@ let ambientPlaybackBlocked = false;
 function applyAmbientMotion() {
   const unavailable = Boolean(nodes.backgroundVideo.error);
   const enabled = state.ambientMotion && !reducedMotionPreference.matches && !unavailable && !ambientPlaybackBlocked;
-  const playing = enabled && !document.hidden && !nodes.paperDialog.open && nodes.promptModal.hidden;
+  const playing = enabled && !document.hidden && !nodes.paperDialog.open && !nodes.guestbook.open && nodes.promptModal.hidden;
   nodes.body.classList.toggle("has-ambient-motion", playing);
   if (playing) {
     if (nodes.backgroundVideo.paused) nodes.backgroundVideo.play().catch((error) => {
@@ -4465,6 +4485,7 @@ document.addEventListener("visibilitychange", applyAmbientMotion);
 nodes.backgroundVideo.addEventListener("error", applyAmbientMotion);
 nodes.backgroundVideo.querySelector("source").addEventListener("error", applyAmbientMotion);
 const backgroundModalObserver = new MutationObserver(applyAmbientMotion);
+backgroundModalObserver.observe(nodes.guestbook, { attributes: true, attributeFilter: ["open"] });
 backgroundModalObserver.observe(nodes.paperDialog, { attributes: true, attributeFilter: ["open"] });
 backgroundModalObserver.observe(nodes.promptModal, { attributes: true, attributeFilter: ["hidden"] });
 
@@ -5303,8 +5324,9 @@ function renderDetail(paper) {
     <section class="detail-section" id="detail-innovations"><h3>${text("innovations")}</h3><ul>${listItems(localized.innovations)}</ul></section>
     <section class="detail-section" id="detail-implementation"><h3>${text("implementation")}</h3><ul>${listItems(localized.implementation)}</ul></section>
     <section class="keyword-section"><h3>${text("keywords")}</h3><div class="tag-row">${keywordTags}</div></section>
-
+    ${walineServer ? '<div class="paper-reactions"></div>' : ""}
   `;
+  if (walineServer) renderReactions(nodes.paperDetail.querySelector(".paper-reactions"), paper.id);
 }
 
 function render() {
@@ -5561,7 +5583,7 @@ nodes.promptModal.addEventListener("click", async (event) => {
 });
 
 document.addEventListener("keydown", (event) => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !nodes.paperDialog.open && nodes.promptModal.hidden) {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !nodes.paperDialog.open && !nodes.guestbook.open && nodes.promptModal.hidden) {
     event.preventDefault();
     nodes.search.focus();
   }
@@ -5597,3 +5619,93 @@ async function initialize() {
 }
 
 initialize();
+
+// Load public counters only on the published library, never for local previews.
+if (location.hostname === "yuntian137.github.io" && location.pathname.startsWith("/paper/")) {
+  const counter = document.createElement("script");
+  counter.src = "https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js";
+  document.head.append(counter);
+}
+
+let guestbookWidget;
+let guestbookLanguage;
+document.querySelector("#guestbook-button").addEventListener("click", async () => {
+  nodes.guestbook.showModal();
+  const status = document.querySelector("#guestbook-status");
+  if (!walineServer) {
+    status.textContent = text("guestbookPending");
+    return;
+  }
+  if (guestbookWidget && guestbookLanguage === state.lang) return;
+  guestbookWidget?.destroy();
+  guestbookWidget = null;
+  document.querySelector("#guestbook-intro").hidden = false;
+  status.textContent = text("guestbookLoading");
+  try {
+    if (!document.querySelector("#waline-css")) {
+      const css = document.createElement("link");
+      css.id = "waline-css";
+      css.rel = "stylesheet";
+      css.href = `${walineAssets}/waline.css`;
+      document.head.append(css);
+    }
+    const { init } = await import(`${walineAssets}/waline.js`);
+    if (!nodes.guestbook.open || guestbookWidget) return;
+    guestbookLanguage = state.lang;
+    guestbookWidget = init({
+      el: "#guestbook-comments", serverURL: walineServer, path: "/paper/guestbook",
+      lang: state.lang === "zh" ? "zh-CN" : "en",
+      login: "enable", meta: ["nick", "mail"], requiredMeta: [],
+      imageUploader: false, search: false, wordLimit: 1000,
+    });
+    status.textContent = "";
+  } catch {
+    status.textContent = text("communityError");
+  }
+});
+
+async function renderReactions(container, id) {
+  const path = `/paper/notes/${encodeURIComponent(id)}`;
+  const key = `paper-reactions:${id}`;
+  const options = { serverURL: walineServer, lang: state.lang === "zh" ? "zh-CN" : "en" };
+  const types = ["reaction0", "reaction1", "reaction2"];
+  try {
+    const { getArticleCounter, updateArticleCounter } = await import(`${walineAssets}/waline.js`);
+    if (!container.isConnected) return;
+    const [counts] = await getArticleCounter({ ...options, paths: [path], type: types });
+    const status = document.createElement("span");
+    status.setAttribute("role", "status");
+    types.forEach((type, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      const label = ["❤️", "💡", "📖"][i] + " " + text("reactions")[i];
+      let count = Number(counts?.[type] || 0);
+      const storageKey = key + ":" + type;
+      let active = localStorage.getItem(storageKey) === "1";
+      function paint() {
+        button.setAttribute("aria-pressed", String(active));
+        button.textContent = `${label} · ${count}`;
+      }
+      paint();
+      button.addEventListener("click", async () => {
+        button.disabled = true;
+        status.textContent = "";
+        try {
+          await updateArticleCounter({ ...options, path, type, action: active ? "desc" : "inc" });
+          count = Math.max(0, count + (active ? -1 : 1));
+          active = !active;
+          paint();
+          localStorage.setItem(storageKey, active ? "1" : "0");
+        } catch {
+          status.textContent = text("communityError");
+        } finally {
+          button.disabled = false;
+        }
+      });
+      container.append(button);
+    });
+    container.append(status);
+  } catch {
+    container.textContent = text("communityError");
+  }
+}

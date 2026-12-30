@@ -11,7 +11,7 @@
     <link rel="preload" as="image" href="assets/backgrounds/explorer-black-hole.jpg" />
     <link rel="preload" as="fetch" href="papers_extra.json" crossorigin />
     <link rel="preload" as="fetch" href="knowledge_map.json?v=20261124-k7" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=20261129-reviewer-visual" />
+    <link rel="stylesheet" href="styles.css?v=20261230-community" />
   </head>
   <body>
     <div class="ambient-scene" aria-hidden="true">
@@ -70,6 +70,14 @@
       ></div>
 
       <section class="content-area">
+        <div class="community-bar">
+          <button id="guestbook-button" type="button" aria-haspopup="dialog" aria-controls="guestbook">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 4V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></svg>
+            <span data-i18n="guestbook">星际留言板</span>
+          </button>
+          <span id="busuanzi_container_site_uv" style="display:none"><span id="busuanzi_value_site_uv"></span> <span data-i18n="visitors">访客</span></span>
+          <span id="busuanzi_container_site_pv" style="display:none"><span id="busuanzi_value_site_pv"></span> <span data-i18n="views">浏览</span></span>
+        </div>
         <div class="toolbar">
           <div>
             <p class="section-kicker" data-i18n="libraryLabel">论文库 / 研究方向</p>
@@ -98,6 +106,18 @@
       </section>
     </main>
 
+    <dialog class="paper-dialog" id="guestbook" aria-labelledby="guestbook-title">
+      <div class="reader-toolbar">
+        <h2 id="guestbook-title" data-i18n="guestbook">星际留言板</h2>
+        <form method="dialog"><button class="icon-close" autofocus aria-label="关闭 / Close">×</button></form>
+      </div>
+      <div class="paper-detail">
+        <p id="guestbook-intro" data-i18n="guestbookIntro" hidden></p>
+        <p id="guestbook-status" role="status"></p>
+        <div id="guestbook-comments"></div>
+      </div>
+    </dialog>
+
     <dialog class="paper-dialog" id="paper-dialog" aria-labelledby="paper-dialog-title">
       <div class="reader-toolbar"><div class="reader-toolbar-label"><button type="button" id="detail-back" class="topic-link" hidden>返回上一篇</button><span data-i18n="readingNotes">阅读笔记</span></div><button class="icon-close" id="detail-close" type="button" autofocus aria-label="关闭阅读详情">×</button></div>
       <article class="paper-detail" id="paper-detail" aria-label="paper detail"></article>
@@ -121,6 +141,6 @@
       </section>
     </div>
 
-    <script src="app.js?v=20261129-reviewer-visual"></script>
+    <script src="app.js?v=20261230-community"></script>
   </body>
 </html>

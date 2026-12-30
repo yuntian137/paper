@@ -267,3 +267,26 @@ Folder: /root
 ```txt
 https://yuntian137.github.io/paper/
 ```
+
+## 星际留言板与访问统计
+
+首页只在正式站点 `yuntian137.github.io/paper/` 加载不蒜子。第三方服务会收到访客请求，访客和浏览量按站点域名统计，同域其他接入该服务的页面可能合并计数。计数不可用时隐藏。论文详情仅有表情按钮，按论文 ID 保存计数，浏览器本地记住自己的选择，不保证一人一票。
+
+留言和表情共用 Waline。未填写 `app.js` 中的 `walineServer` 时，留言板提示尚未开放，表情按钮隐藏。启用步骤如下。
+
+1. 在 Supabase 新建专用项目，关闭该项目的公开 Data API，避免直接暴露留言表。用 SQL Editor 执行 [Waline PostgreSQL 指南](https://waline.js.org/guide/database.html#postgresql) 中的 `waline.pgsql` 初始化脚本。
+2. 用 [Vercel 部署 Waline 官方模板](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fwalinejs%2Fwaline%2Ftree%2Fmain%2Fexample)。从 Supabase Connect 的 Session pooler 取得连接参数，在 Vercel 环境变量中分别填写 `PG_HOST`、`PG_PORT`、`PG_DB`、`PG_USER`、`PG_PASSWORD`。另设 `JWT_TOKEN` 为独立的高强度随机密钥。不要把密钥或数据库连接串写入本站。
+3. 添加以下[服务端环境变量](https://waline.js.org/reference/server/env.html)，重新部署。保持 LOGIN 未设置以允许匿名留言。默认 GitHub 登录经过 Waline 的第三方 OAuth 服务。隐藏地区和设备仅影响公开展示，服务端仍可能处理 IP 等信息。
+
+```dotenv
+PG_SSL=true
+SITE_NAME=论文阅读笔记
+SITE_URL=https://yuntian137.github.io/paper/
+SECURE_DOMAINS=yuntian137.github.io
+DISABLE_REGION=true
+DISABLE_USERAGENT=true
+IPQPS=60
+COMMENT_AUDIT=true
+```
+
+4. 立即访问 Waline 服务的 `/ui/register` 注册首个管理员，确认能在 `/ui/` 管理留言。将公开 HTTPS 服务根地址填入 `walineServer`，不含 `/ui/` 或 `/api/`。上线前验证匿名留言、审核、GitHub 登录回调及表情计数。

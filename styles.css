@@ -461,3 +461,16 @@ button.category-tag:hover { border-color: #92b581; color: var(--teal-dark); }
   .category-group-toggle { flex-basis: 34px; min-height: 36px; }
 }
 @media (max-width: 540px) { .topic-grid { grid-template-columns: minmax(0, 1fr); } .reader-toolbar-label { gap: 10px; } }
+
+.community-bar, .paper-reactions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 12px; }
+.community-bar { margin-bottom: 16px; color: #edf5ff; font-variant-numeric: tabular-nums; }
+.community-bar button, .paper-reactions button { display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 6px 13px; border-radius: 20px; }
+.community-bar button { background: rgb(13 34 50 / 76%); border: 1px solid #ffffff59; }
+.community-bar button:hover { background: #24455c; }
+#guestbook { width: min(740px, calc(100% - 16px)); height: auto; --waline-theme-color: var(--teal); --waline-active-color: var(--teal-dark); }
+#guestbook-title { font-size: 16px; color: var(--ink); }
+#guestbook-intro { margin-bottom: 18px; color: var(--muted); }
+.paper-reactions { margin-top: 24px; color: var(--muted); }
+.paper-reactions button { background: white; border: 1px solid var(--line); }
+.paper-reactions button:hover, .paper-reactions button[aria-pressed="true"] { color: var(--teal-dark); background: var(--teal-soft); border-color: var(--teal); }
+@media print { .community-bar, .paper-reactions, #guestbook { display: none !important; } }
