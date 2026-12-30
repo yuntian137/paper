@@ -10716,6 +10716,81 @@
           "4. Limitations & scope | The reliable-region barrier relies on known, fixed robot self-collision geometry, so unknown external objects or unstructured terrain will require perception-conditioned clearance estimates; intentional limb-to-limb contact motions require selectively relaxing the penalty per link pair; four tested Dyna/MBPO-style TD3 variants fail to converge within the 15-minute budget. (§VI, Appendix F, Table XVIII)"
         ]
       }
+    },
+    {
+      "id": "safefql-offline-safe-rl",
+      "aliases": [
+        "SafeFQL",
+        "Safe Flow Q-Learning"
+      ],
+      "categories": [
+        "k2-constraints",
+        "k1-generative"
+      ],
+      "contexts": [
+        "locomotion"
+      ],
+      "pdf": "https://arxiv.org/pdf/2603.15136",
+      "project": "",
+      "arxiv": "https://arxiv.org/abs/2603.15136",
+      "year": "2026",
+      "venue": "Reinforcement Learning Journal 2026 (arXiv:2603.15136)",
+      "zh": {
+        "title": "Safe Flow Q-Learning: Offline Safe Reinforcement Learning with Reachability-Based Flow Policies",
+        "authors": "Mumuksh Tayal, Manan Tayal, Ravi Prakash",
+        "institutions": "印度科学理工学院（Indian Institute of Science）",
+        "status": "全文已精读",
+        "takeaway": "将 FQL 的多步流匹配教师—一步学生蒸馏扩展到硬安全离线 RL，用无模型 HJ 可达性 max-backup 学有符号安全裕度 \\(Q_c\\)，并通过排他性二值门控 \\(\\zeta=\\mathbb{I}\\{Q_c<0\\}\\) 在越界时切断奖励梯度优先恢复安全，实现单步无拒绝采样推理。",
+        "tags": [
+          "SafeFQL",
+          "Offline Safe RL",
+          "Flow Matching",
+          "Flow Q-Learning",
+          "HJ Reachability",
+          "Policy Distillation",
+          "Feasibility Gating",
+          "Safety Gymnasium"
+        ],
+        "mainContent": "强安全约束下的离线强化学习既要避免单条轨迹越界，又要满足实时控制回路的低延迟部署，而现有软期望代价 / 拉格朗日方法易在边界处发生奖励与惩罚博弈，扩散 / 流匹配等生成式安全策略（如 FISOR、SafeIFQL）则依赖 AWR 与推理期多步采样叠加拒绝采样。SafeFQL 将 Hamilton-Jacobi 可达性安全评估器与 Flow Q-Learning（FQL）的一步蒸馏架构结合：先在离线数据支持集内用 max-backup 学习最坏情况安全值 \\(Q_c\\)，再将纯行为克隆的多步流匹配教师蒸馏为一步确定性策略 \\(\\mu_\\omega(x,z)\\)，并利用排他性可行性门控在 \\(Q_c\\ge 0\\) 时屏蔽奖励梯度、仅执行安全恢复。在 2D 漂流小船避障与 Safety Gymnasium 的 5 个 MuJoCo Safe Velocity 基准上，SafeFQL 以单样本直出（\\(N=1\\)）在保持近零或零违规的同时取得同类安全方法中的最高回报，并相对 FISOR / SafeIFQL（\\(N=16\\)）实现约 2.5 倍推理加速。",
+        "innovations": [
+          "无模型 HJ 可达性安全 Critic：放弃累计代价求和 \\(Q_c^{\\mathrm{sum}}\\)，采用最坏情况 max-backup 目标 \\(y_c=\\max\\{\\ell(x),\\gamma\\bar{V}_c(x')\\}\\) 与悲观下分位数 expectile 回归在离线数据支持集内拟合 \\(Q_c, V_c\\)，使 \\(Q_c(x,a)<0\\) 自带 0 边界前向安全语义，无需动力学模型或人工调代价阈值。（Section 3.1, Eqs. 9–11）",
+          "沿用 FQL 的多步流匹配教师—一步学生蒸馏：冻结纯行为克隆的条件流匹配教师 \\(\\mu_\\theta\\) 以保留离线多模态安全动作支持集，通过 \\(\\mathcal{L}_{\\mathrm{distill}}\\) 将其锚定到一步策略 \\(\\mu_\\omega(x,z)\\)，避免反向传播穿过 ODE 积分链，并彻底省去部署期的多步去噪与拒绝采样。（Section 3.2, Eqs. 12–13）",
+          "可行性硬门控策略目标：用二值门控 \\(\\zeta(x,z)=\\mathbb{I}\\{Q_c(x,a_\\omega)<0\\}\\) 替代拉格朗日加权求和，在 \\(Q_c\\ge 0\\) 时完全屏蔽 \\(-Q_r\\) 仅沿降低 \\(Q_c\\) 的方向恢复可行性，仅在 \\(Q_c<0\\) 时开启奖励最大化，同时始终保留 \\(\\mathcal{L}_{\\mathrm{distill}}\\) 约束动作分布。（Section 3.3, Eqs. 15–16）"
+        ],
+        "implementation": [
+          "1. 三阶段顺序训练 | Phase 1 在离线数据集 \\(\\mathcal{D}=\\{(x,a,r,\\ell,x')\\}\\) 上用 IQL expectile（\\(\\tau=0.9\\)，安全侧取下分位数方向）与 EMA 目标网络（权重 0.005）并行训练奖励 Critic \\((Q_r,V_r)\\) 与安全 Critic \\((Q_c,V_c)\\)；Phase 2 纯行为克隆训练 10 步条件流匹配教师 \\(\\mu_\\theta\\)；Phase 3 冻结 Critic 与教师，按 Eq. 16 采样 \\((x,z)\\sim\\mathcal{D}\\times\\mathcal{N}(0,I)\\) 训练一步 Actor \\(\\mu_\\omega\\)。（Section 3, Algorithm 1, Appendix C.2, Table 2）",
+          "2. 评测基准与计算权衡 | 在自定义 2D 漂流小船避障（1M 数据，两圆形障碍）和 Safety Gymnasium 5 个 MuJoCo Safe Velocity 任务（DSRL 数据集，Hopper / HalfCheetah / Ant / Walker2D / Swimmer，各 500 个固定安全初始状态、5 种子）评测。Boat 上 SafeFQL 在 \\(N=1\\) 即达约 100% 安全率（FISOR / SafeIFQL 在 \\(N=1\\) 仅约 72%–74%，需 \\(N=16\\) 拒绝采样），离线训练耗时 128s（高于 FISOR 113s、SafeIFQL 64s），但单回合推理耗时降至 0.14s（对比 0.33s / 0.35s，提速约 2.5×）。（Section 4, Figs. 2–4, Appendix A–B）",
+          "3. 局限与论文细节边界 | Section 4 未提供硬门控 \\(\\zeta\\) 对照拉格朗日加权（Eq. 14）的消融实验，且作者在 Section 5 指出硬指示门控可能导致损失地形不平滑；全部实验均假设可获取连续有符号安全裕度 \\(\\ell(x)\\)（而非稀疏 \\(\\{0,1\\}\\) 违约标签）且仅在 2D 避障与 MuJoCo 限速仿真验证。此外正文与附录存在少量表述不一致（Algorithm 1 头部出现未使用的校准参数，Eq. 13 称教师单步积分而 Table 2 写明 10 步，Section 3.1 写安全双 Q 取 max 而 Appendix C.2 写取 min）。"
+        ]
+      },
+      "en": {
+        "title": "Safe Flow Q-Learning: Offline Safe Reinforcement Learning with Reachability-Based Flow Policies",
+        "authors": "Mumuksh Tayal, Manan Tayal, Ravi Prakash",
+        "institutions": "Indian Institute of Science, India",
+        "status": "Full paper reviewed",
+        "takeaway": "Extends FQL's multi-step flow-matching teacher and one-step student distillation to hard-constrained offline safe RL by learning a model-free HJ-reachability safety critic \\(Q_c\\) via max-backup and gating actor updates with \\(\\zeta=\\mathbb{I}\\{Q_c<0\\}\\) so feasibility recovery strictly overrides reward maximization, eliminating test-time rejection sampling.",
+        "tags": [
+          "SafeFQL",
+          "Offline Safe RL",
+          "Flow Matching",
+          "Flow Q-Learning",
+          "HJ Reachability",
+          "Policy Distillation",
+          "Feasibility Gating",
+          "Safety Gymnasium"
+        ],
+        "mainContent": "Offline safe reinforcement learning under hard state constraints must prevent single-trajectory violations while supporting real-time control loops, whereas soft expected-cost Lagrangian methods suffer from reward-safety trade-offs near boundaries and generative safe baselines (e.g., FISOR, SafeIFQL) rely on AWR with multi-step sampling plus rejection sampling at inference. SafeFQL combines a Hamilton-Jacobi reachability safety critic with Flow Q-Learning's (FQL) one-step distillation architecture: it learns a worst-case safety critic \\(Q_c\\) in-sample via max-backup, distills a behavior-cloned multi-step flow-matching teacher into a one-step deterministic actor \\(\\mu_\\omega(x,z)\\), and applies an exclusive feasibility gate that drops reward gradients whenever \\(Q_c\\ge 0\\) to prioritize feasibility recovery. Across 2D drifting boat navigation and all five Safety Gymnasium MuJoCo Safe Velocity tasks, SafeFQL achieves the lowest violations and highest reward among near-zero-cost methods using a single action sample (\\(N=1\\)), delivering roughly a 2.5× inference speedup over FISOR and SafeIFQL (\\(N=16\\)).",
+        "innovations": [
+          "Model-free HJ-reachability safety critic: replaces cumulative cost sums \\(Q_c^{\\mathrm{sum}}\\) with a worst-case max-backup target \\(y_c=\\max\\{\\ell(x),\\gamma\\bar{V}_c(x')\\}\\) and lower-quantile expectile regression entirely within offline data support, giving \\(Q_c(x,a)<0\\) a zero-threshold forward-safety meaning without dynamics models or task-specific cost thresholds. (Section 3.1, Eqs. 9–11)",
+          "FQL-style flow teacher and one-step distillation: trains a frozen behavior-cloned conditional flow-matching teacher \\(\\mu_\\theta\\) to capture multimodal offline support and anchors a one-step actor \\(\\mu_\\omega(x,z)\\) via \\(\\mathcal{L}_{\\mathrm{distill}}\\), avoiding backpropagation through ODE integration and removing both iterative denoising and rejection sampling at deployment. (Section 3.2, Eqs. 12–13)",
+          "Feasibility-gated actor objective: replaces additive Lagrangian penalties with a binary gate \\(\\zeta(x,z)=\\mathbb{I}\\{Q_c(x,a_\\omega)<0\\}\\) that completely disables \\(-Q_r\\) to minimize \\(\\max(0, Q_c)\\) whenever infeasible and maximizes reward only inside \\(Q_c<0\\), while keeping \\(\\mathcal{L}_{\\mathrm{distill}}\\) active throughout. (Section 3.3, Eqs. 15–16)"
+        ],
+        "implementation": [
+          "1. Three-phase sequential pipeline | Phase 1 trains reward critics \\((Q_r,V_r)\\) and safety critics \\((Q_c,V_c)\\) in-sample via IQL expectile regression (\\(\\tau=0.9\\), opposite sign convention for lower-quantile safety) with EMA targets (0.005); Phase 2 fits a 10-step conditional flow-matching teacher \\(\\mu_\\theta\\) via pure behavioral cloning; Phase 3 freezes critics and teacher to optimize the one-step actor \\(\\mu_\\omega\\) under Eq. 16 with fresh \\((x,z)\\sim\\mathcal{D}\\times\\mathcal{N}(0,I)\\) samples. (Section 3, Algorithm 1, Appendix C.2, Table 2)",
+          "2. Benchmarks & compute trade-off | Evaluated on custom 2D drifting Boat Navigation (1M transitions, two circular obstacles) and five Safety Gymnasium MuJoCo Safe Velocity tasks from DSRL (Hopper, HalfCheetah, Ant, Walker2D, Swimmer; 500 fixed safe initial states, 5 seeds). On Boat, SafeFQL reaches ~100% safety rate at \\(N=1\\) (vs. ~72%–74% for FISOR / SafeIFQL at \\(N=1\\), which require \\(N=16\\)), trading higher offline training time (128s vs. 113s / 64s) for 0.14s/episode inference (vs. 0.33s / 0.35s, ~2.5× faster). (Section 4, Figs. 2–4, Appendices A–B)",
+          "3. Limitations & internal discrepancies | Section 4 omits an ablation directly comparing hard gating \\(\\zeta\\) against the naive Lagrangian objective (Eq. 14), and Section 5 notes potential non-smoothness from the hard indicator; all tasks assume dense continuous signed margins \\(\\ell(x)\\) rather than sparse \\(\\{0,1\\}\\) costs and are evaluated only in 2D/MuJoCo velocity simulations. Minor text-appendix inconsistencies also appear (unused calibration parameters in Algorithm 1 header, single-step wording in Eq. 13 vs. 10 intervals in Table 2, max double-Q in Section 3.1 vs. min in Appendix C.2)."
+        ]
+      }
     }
   ]
 }
