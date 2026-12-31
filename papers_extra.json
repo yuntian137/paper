@@ -10871,6 +10871,81 @@
           "4. Hardware deployment & boundaries | Policies observe only proprioceptive history and task commands and transfer zero-shot to the Unitree G1 with no prior or reference at runtime. Limitations include reliance on external motion capture and a spin-free ball flight model for object state, per-task tuning of \\(\\tau_s\\), residual mode collapse from self-reinforcing projection (1 of 3 seeds in Table II collapses mostly to forehands), and percentile-based out-of-distribution termination bounds in box carrying. (§V-G, §VI, Appendices E-D4, F-D)"
         ]
       }
+    },
+    {
+      "id": "ham-world-soft-hamiltonian-world-models",
+      "aliases": [
+        "HaM-World",
+        "HMW"
+      ],
+      "categories": [
+        "k5-fidelity",
+        "k5-decision"
+      ],
+      "contexts": [
+        "vla-world-model"
+      ],
+      "pdf": "https://arxiv.org/pdf/2605.05951",
+      "project": "https://github.com/HaoyunT/HaM_World",
+      "arxiv": "https://arxiv.org/abs/2605.05951",
+      "year": "2026",
+      "venue": "NeurIPS 2026",
+      "zh": {
+        "title": "HaM-World: Soft-Hamiltonian World Models with Selective Memory for Planning",
+        "authors": "Haoyun Tang, Haodong Cui, Keyao Xu, Zhandong Mei, Kun Wang",
+        "institutions": "Xi'an Jiaotong University; Huazhong University of Science and Technology; Nankai University; Nanyang Technological University",
+        "status": "全文已精读",
+        "takeaway": "在统一规划器潜接口下把潜状态拆分为软哈密顿坐标—动量子空间 \\((\\mathbf{q},\\mathbf{p})\\) 与非保守上下文 \\(\\mathbf{c}\\)，并用轻量 Mamba 对角选择性状态空间提供历史条件输入，在短中规划视界内抑制自回归 rollout 收缩并提升 CEM 规划与 OOD 稳定性。",
+        "tags": [
+          "HaM-World",
+          "World Model",
+          "Hamiltonian Dynamics",
+          "Mamba",
+          "Selective SSM",
+          "CEM Planning",
+          "Model-Based RL",
+          "DMControl"
+        ],
+        "mainContent": "针对无约束规划世界模型在多步想象 rollout 中因自回归反馈产生潜分布收缩或发散、单帧潜状态又难以应对部分可观与动作延迟的问题，HaM-World 将统一规划潜状态拆分为类正则坐标—动量对 \\((\\mathbf{q}_t,\\mathbf{p}_t)\\) 与语义/耗散上下文 \\(\\mathbf{c}_t\\)，并以轻量 Mamba 选择性记忆 \\(\\mathbf{h}_t\\) 作为历史条件输入驱动共享动力学与 CEM 规划。其中 \\((\\mathbf{q}_t,\\mathbf{p}_t)\\) 按标量能量场 \\(H_\\phi(\\mathbf{q}_t,\\mathbf{p}_t)\\) 导出的哈密顿向量场、可学习残差与显式控制端口 \\(\\mathbf{G}_t\\mathbf{a}_t\\) 混合演进，\\(\\mathbf{c}_t\\) 吸收接触、摩擦与任务语义等非保守因素。在 6 个状态输入的 DeepMind Control Suite 任务上，该方法在 4 项夺冠、2 项居次，六任务平均 AUC 达 91.9（较 TD-MPC2 提升 10.3%），在规划视界 \\(k\\in\\{3,5,7\\}\\) 内将想象 rollout MSE 降至 TD-MPC2 的 45%（1.82 vs. 4.02，胜出 11/12 格），并在 12 项动力学漂移、动作延迟与观测遮挡 OOD 扰动中全部取得最高绝对回报（Finger Spin +10.2%、Reacher Easy +13.6%）。",
+        "innovations": [
+          "统一规划接口上的 \\(q/p/c\\) 软哈密顿动力学：以 \\(\\Delta\\mathbf{q}_t=(1-\\alpha)\\Delta\\mathbf{q}_t^{\\mathrm{net}}+\\alpha\\partial_{\\mathbf{p}}H_t\\) 与 \\(\\Delta\\mathbf{p}_t=(1-\\alpha)\\Delta\\mathbf{p}_t^{\\mathrm{net}}-\\alpha\\partial_{\\mathbf{q}}H_t+\\mathbf{G}_t\\mathbf{a}_t\\) 结合能量正交无散骨架、耗散残差与显式动作做功端口，辅以 \\(\\mathcal{L}_{\\mathrm{ham}}\\) 方向对齐与 \\(\\mathcal{L}_{\\mathrm{energy}}\\) 无动作能量稳恒正则，避免严格守恒过度约束受控系统。（§4.1, §4.3, Eqs. 3, 6–7, Table 3）",
+          "面向批量 CEM 展开的轻量 Mamba 选择性记忆：仅把固定维度循环状态 \\(\\mathbf{h}_t\\) 注入动力学转移而不进入奖励/价值头，每步想象保持 \\(O(1)\\) 递推；消融显示该历史记忆贡献了相对无记忆模型的最大回报跃升，且显著优于 GRU（Cheetah 184.4 vs. 121.1）与 Transformer（4/4 任务全胜）。（§3, §7, Tables 3, 7, Appendices B.9–B.10）",
+          "机理级诊断与候选排序验证：在 Cheetah Run 上实测无外力能量漂移约 1%、动作做功投影与能量跨层强相关（\\(\\mathrm{corr}(|\\Delta H|,|\\mathrm{push}|)=0.745\\)），并在同候选集对照中将 CEM Top-1 命中率由 TD-MPC2 的 15.0% 提至 33.2%。（§6.3, Table 12, Figs. 3–5, Appendices C.3, D.1）"
+        ],
+        "implementation": [
+          "1. 潜空间与轻量记忆结构 | 潜向量总维 48（\\(\\mathbf{q}=8, \\mathbf{p}=8, \\mathbf{c}=32\\)，小于 TD-MPC2 的 128 维），\\(H_\\phi\\) 为 2 层 128 宽 SiLU MLP；记忆模块为 2 层 128 维对角线性选择性递推（省略 1D 因果卷积与状态扩展）。训练联合 JEPA 式 EMA 对齐、DreamerV3 式 symlog two-hot 奖励/价值回归、\\(K\\) 步 rollout 一致性与几何正则，混合系数 \\(\\alpha\\) 由 0.1 线性退火至 0.5，转移步采用前向欧拉加梯度裁剪与范数投影。（Alg. 2, Appendices B.7–B.9, B.15）",
+          "2. 规划与评测协议 | 决策期在 \\((\\mathbf{z}_t,\\mathbf{h}_t)\\) 上执行 \\(H=6\\) 步 CEM（6 轮迭代、128 候选、Top-16 精英），并由行为克隆策略先验热启动；在 6 个低维状态 DMC 任务（100k 步、3 种子）及 Finger Spin / Reacher Easy 共 12 项零样本 OOD 扰动（质量/摩擦/阻尼/执行器缩放、2 步动作延迟、30% 观测遮挡）上评测。（§5, Alg. 1, Appendices B.11–B.12）",
+          "3. 审稿边界与局限 | Table 3 表明 Mamba 循环记忆是相对 TD-MPC2 的最主要收益来源，软哈密顿几何提供稳定的二阶精修与 OOD 方差压缩；因采用前向欧拉而非真正辛积分，开环误差斜率更陡，在 \\(k=7\\text{–}20\\) 会陆续被 TD-MPC2 反超（依赖闭环每步重锚定）；单步规划延迟约为 TD-MPC2 的 3 倍（25.4 vs. 8.2 ms），像素输入与强接触操作仍待验证。（§6.1, §7–8, Tables 3, 10, 12）"
+        ]
+      },
+      "en": {
+        "title": "HaM-World: Soft-Hamiltonian World Models with Selective Memory for Planning",
+        "authors": "Haoyun Tang, Haodong Cui, Keyao Xu, Zhandong Mei, Kun Wang",
+        "institutions": "Xi'an Jiaotong University; Huazhong University of Science and Technology; Nankai University; Nanyang Technological University",
+        "status": "Full paper reviewed",
+        "takeaway": "Factorizes a unified planner-facing latent into a Soft-Hamiltonian coordinate–momentum subspace \\((\\mathbf{q},\\mathbf{p})\\) plus a non-conservative context \\(\\mathbf{c}\\), conditioned on a lightweight Mamba diagonal selective state-space memory to curb short-horizon rollout contraction and stabilize CEM planning and OOD generalization.",
+        "tags": [
+          "HaM-World",
+          "World Model",
+          "Hamiltonian Dynamics",
+          "Mamba",
+          "Selective SSM",
+          "CEM Planning",
+          "Model-Based RL",
+          "DMControl"
+        ],
+        "mainContent": "Unconstrained planning world models suffer from latent distribution contraction or drift during multi-step autoregressive rollouts, while single-frame latents fail under partial observability and action delay. HaM-World splits a single planner-facing latent into a canonical-like coordinate–momentum pair \\((\\mathbf{q}_t,\\mathbf{p}_t)\\) and a semantic/dissipative context \\(\\mathbf{c}_t\\), conditioned on a lightweight Mamba selective memory \\(\\mathbf{h}_t\\) shared across dynamics prediction, reward/value estimation, and CEM planning: \\((\\mathbf{q}_t,\\mathbf{p}_t)\\) evolves via a learned scalar energy field \\(H_\\phi(\\mathbf{q}_t,\\mathbf{p}_t)\\) blended with learnable residual dynamics and an explicit control port \\(\\mathbf{G}_t\\mathbf{a}_t\\), while \\(\\mathbf{c}_t\\) absorbs non-conservative contact, friction, and task semantics. Across six state-based DeepMind Control Suite tasks, HaM-World ranks first on four and second on two with the highest six-task Avg. AUC (91.9, +10.3% over TD-MPC2), cuts planning-horizon (\\(k\\in\\{3,5,7\\}\\)) latent rollout MSE to 45% of TD-MPC2 (1.82 vs. 4.02, winning 11/12 cells), and achieves the highest absolute return across all 12 OOD perturbations (+10.2% on Finger Spin, +13.6% on Reacher Easy).",
+        "innovations": [
+          "Unified planner-facing \\(q/p/c\\) Soft-Hamiltonian dynamics: updates \\(\\Delta\\mathbf{q}_t=(1-\\alpha)\\Delta\\mathbf{q}_t^{\\mathrm{net}}+\\alpha\\partial_{\\mathbf{p}}H_t\\) and \\(\\Delta\\mathbf{p}_t=(1-\\alpha)\\Delta\\mathbf{p}_t^{\\mathrm{net}}-\\alpha\\partial_{\\mathbf{q}}H_t+\\mathbf{G}_t\\mathbf{a}_t\\) to combine an energy-orthogonal, divergence-free backbone with dissipative residuals and a direct control-work port, regularized by \\(\\mathcal{L}_{\\mathrm{ham}}\\) and action-free \\(\\mathcal{L}_{\\mathrm{energy}}\\) without over-constraining actuated dynamics. (§4.1, §4.3, Eqs. 3, 6–7, Table 3)",
+          "Lightweight Mamba selective memory for batched CEM rollouts: injects a fixed-size recurrent summary \\(\\mathbf{h}_t\\) strictly into the transition heads (not reward/value heads) with \\(O(1)\\) incremental steps; ablations show history memory drives the largest return jump over memoryless dynamics and outperforms both GRU (184.4 vs. 121.1 on Cheetah) and Transformer (4/4 tasks). (§3, §7, Tables 3, 7, Appendices B.9–B.10)",
+          "Mechanism-level diagnostics and candidate-ranking checks: demonstrates ~1% action-free energy drift on Cheetah Run, coherent control-induced energy-contour crossing (\\(\\mathrm{corr}(|\\Delta H|,|\\mathrm{push}|)=0.745\\)), and higher matched-candidate CEM Top-1 hit rate over TD-MPC2 (33.2% vs. 15.0%). (§6.3, Table 12, Figs. 3–5, Appendices C.3, D.1)"
+        ],
+        "implementation": [
+          "1. Latent layout & lightweight memory | Uses a 48D latent (\\(\\mathbf{q}=8, \\mathbf{p}=8, \\mathbf{c}=32\\) vs. TD-MPC2's 128D), a 2-layer 128-wide SiLU MLP for \\(H_\\phi\\), and a 2-layer 128D diagonal selective recurrence without 1D temporal convolution or state expansion. Trained with JEPA-style EMA alignment, DreamerV3 symlog two-hot reward/value heads, \\(K\\)-step rollout consistency, and geometric losses; \\(\\alpha\\) anneals linearly from 0.1 to 0.5 with forward Euler steps plus gradient clipping and norm projection. (Alg. 2, Appendices B.7–B.9, B.15)",
+          "2. Planning & evaluation protocol | Runs horizon \\(H=6\\) CEM over \\((\\mathbf{z}_t,\\mathbf{h}_t)\\) (6 iterations, 128 candidates, top-16 elites) warm-started by a BC policy prior; evaluated on 6 state-based DMC tasks (100k env steps, 3 seeds) and 12 zero-shot OOD perturbations spanning dynamics scaling, 2-step action delay, and 30% observation masking. (§5, Alg. 1, Appendices B.11–B.12)",
+          "3. Reviewer boundaries & caveats | Table 3 indicates Mamba recurrent memory accounts for the largest gain over TD-MPC2 while Soft-Hamiltonian geometry provides consistent refinement and tighter OOD variance; under forward Euler (not symplectic integration), open-loop MSE grows steeper and is overtaken by TD-MPC2 at \\(k=7\\text{–}20\\) (relying on closed-loop per-step re-anchoring); planning latency is ~3× TD-MPC2 (25.4 vs. 8.2 ms/step), and pixel inputs and contact-rich manipulation remain untested. (§6.1, §7–8, Tables 3, 10, 12)"
+        ]
+      }
     }
   ]
 }
